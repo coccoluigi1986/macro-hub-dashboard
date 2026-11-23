@@ -4358,7 +4358,7 @@ function renderOggiBias(){
   const sub = (title, x) => x ? sxRow('bias:' + title, (UNI_T[hTone(x.bias)] || 't-neu') + ' sx-oc sx-dr', sxName(title) + sxChip(x.bias || '—') + `<span class="sx-sm">${escHtml(x.note || '')}</span>`, `<p>${escHtml(x.note || '')}</p>`) : '';
   const hero = `<div class="sx-bias ${t}"><div class="sx-bh"><b class="sig">${escHtml(b.label || '—')}</b><span>${score}/100</span></div><span class="sx-tk bias" style="--p:${Math.max(score, 2)}"><i class="sx-bar"></i></span><div class="sx-zl"><span>Risk-off</span><span>Neutro</span><span>Risk-on</span></div></div>`;
   hCell('hOggiBias', sxWrap(sxPanel({icon:'pulse', title:'Bias giornaliero · geopolitico-macro', bd:['ai'], body:hero + `<p class="sx-hl">${escHtml(b.headline || '')}</p>${sub('Geopolitica', b.geo)}${sub('Macro / Policy', b.macro)}`,
-    foot:`${b.riskLive ? 'Verdetto e punteggio calcolati dai prezzi (indici, VIX, dollaro), uguali per tutti · commento AI delle ' : 'Aggiornato alle '}${hTime(b.generatedAt)}${b.ai === false ? ' · analisi di riserva' : ''}`})));
+    foot:`${b.riskLive ? 'Verdetto e punteggio calcolati dai prezzi di ' + (RISK_NOW && RISK_NOW.equitySource === 'future' ? 'future su S&P 500, Nasdaq e Dow (quasi 24 ore su 24), VIX e dollaro' : 'indici, VIX e dollaro') + ', uguali per tutti · commento AI delle ' : 'Aggiornato alle '}${hTime(b.generatedAt)}${b.ai === false ? ' · analisi di riserva' : ''}`})));
 }
 function renderOggiCats(){
   const S = HUB.sent;
