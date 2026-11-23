@@ -4503,7 +4503,7 @@ function sxDati(){
 function renderHubOggi(){ renderOggiBias(); renderOggiCats(); renderOggiDrivers(); renderOggiAssets(); renderOggiRisks(); }
 
 // ---- 03 Macro: USA, Europa, lavoro
-const MAC_STATS = [['us_cpi_yoy', 'CPI'], ['us_core_yoy', 'Core CPI'], ['us_ppi_yoy', 'PPI'], ['us_nfp', 'NFP'], ['us_unemp', 'Disoccupazione USA']];
+const MAC_STATS = [['us_cpi_yoy', 'CPI'], ['us_core_yoy', 'Core CPI'], ['us_core_pce_yoy', 'Core PCE'], ['us_ppi_yoy', 'PPI'], ['us_nfp', 'NFP'], ['us_unemp', 'Disoccupazione USA']];
 const MAC_GROUPS = [
   {g:'us',   icon:'trend', title:'USA — inflazione, PMI e PIL', note:'usNote',   noteTitle:'Lettura d\'insieme'},
   {g:'eu',   icon:'globe', title:'Europa — Eurozona e BCE',     note:'euNote',   noteTitle:'Lettura d\'insieme'},
@@ -4531,6 +4531,10 @@ function macCap(c){
     us_cpi_mom:'la variazione dei prezzi al consumo rispetto al mese scorso: è il dato che muove di più i mercati il giorno dell\'uscita.',
     us_ppi_yoy:'l\'inflazione «all\'ingrosso»: i prezzi pagati dai produttori rispetto a un anno fa. Spesso anticipa il CPI.',
     us_ppi_mom:'come il PPI, ma rispetto al mese scorso.',
+    us_pce_yoy:'l\'inflazione misurata sulla spesa delle famiglie rispetto a un anno fa: è l\'indice di prezzi che la Fed usa per il suo obiettivo del 2%.',
+    us_core_pce_yoy:'come il PCE ma senza cibo ed energia: è la misura di inflazione preferita dalla Fed, quella che guarda di più per decidere sui tassi.',
+    us_core_pce_mom:'la variazione mensile del PCE di fondo: se sale troppo in fretta la Fed resta prudente sui tagli dei tassi.',
+    us_supercore_pce_mom:'la variazione mensile dei prezzi dei SERVIZI senza energia e casa (il «super core» del PCE): dipende dagli stipendi ed è quella che la Fed guarda con attenzione per capire se l\'inflazione dei servizi sta rallentando. Per questo dato gli analisti non pubblicano un atteso.',
     us_ism_mfg:'un indice sullo stato dell\'industria: sopra 50 l\'attività cresce, sotto 50 si contrae.',
     us_ism_svc:'come l\'ISM manifatturiero ma per i servizi, la parte più grande dell\'economia USA: sopra 50 cresce, sotto 50 si contrae.',
     us_gdp:'la crescita dell\'economia USA nel trimestre, espressa su base annua: due trimestri sotto zero sono una recessione tecnica.',
@@ -6434,7 +6438,7 @@ if('serviceWorker' in navigator){ window.addEventListener('load', ()=>{ navigato
 
     // ---- 08 Macro ----
     'KPI_MACRO': [
-      `I cinque dati chiave di oggi: CPI, Core CPI, PPI, NFP e disoccupazione USA.`,
+      `I sei dati chiave di oggi: CPI, Core CPI, Core PCE, PPI, NFP e disoccupazione USA.`,
       `Sotto ogni numero: «att.» = atteso dagli analisti, «prec.» = precedente. Il colore dice l'effetto sui mercati: verde favorevole, rosso sfavorevole, giallo neutro.`,
       `I mercati reagiscono alla sorpresa rispetto all'atteso, non al numero in sé.`],
     'USA — inflazione, PMI e PIL': [
