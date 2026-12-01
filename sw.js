@@ -8,10 +8,10 @@
 //   - icone, manifest, font di Google → dalla cache mentre si aggiornano in background.
 // Per forzare l'aggiornamento della cache dopo modifiche a questo file basta cambiare VERSION.
 
-const VERSION = 'v11';
+const VERSION = 'v12';
 const SHELL_CACHE = `mhub-shell-${VERSION}`;
 const FONT_CACHE = `mhub-fonts-${VERSION}`;
-const PRECACHE = ['/', '/info', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
+const PRECACHE = ['/', '/info', '/journal', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
 const PAGE_TIMEOUT_MS = 6000;
 
 self.addEventListener('install', (event) => {
