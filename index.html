@@ -3156,9 +3156,9 @@ html:not([data-theme="light"]) body.pu .fv-vai{background:rgba(255,255,255,.1)!i
   <div class="h-grid" id="hPosGrid"><article class="h-card h-c12"><p class="h-note">Caricamento…</p></article></div>
   <div class="source-tag" id="hPosMeta"></div>
   <details class="h-more" id="decisione">
-    <summary><span>Quadro decisionale per asset — COT, momentum e macro/DXY</span></summary>
+    <summary><span>Quadro decisionale per asset — bias di oggi e avviso COT</span></summary>
     <div class="h-more-body">
-      <div class="page-subtitle" style="margin:12px 0;">Una lettura unica del posizionamento istituzionale (COT), del momentum di prezzo e dei driver macro per decidere se esporsi o aspettare.</div>
+      <div class="page-subtitle" style="margin:12px 0;">Il bias di oggi dell'asset (struttura dei prezzi, movimento del giorno, notizie), lo stesso della colonna «Bias oggi» del Monitor, con l'avviso di affollamento del COT, per decidere se esporsi o aspettare.</div>
   <div class="ic-bar" style="margin-bottom:14px;">
     <select id="dpAssetSelect" onchange="renderDecisionPanel(this.value)" style="background:var(--panel); border:1px solid var(--border); border-radius:20px; color:var(--text); font-size:12px; padding:7px 16px; cursor:pointer;"></select>
     <button class="refresh-btn" style="padding:6px 12px; font-size:11px;" onclick="renderDecisionPanel(document.getElementById('dpAssetSelect').value)">↻ Aggiorna dati</button>
@@ -3693,14 +3693,14 @@ const cycClamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function cycBias(a){
   const c = a && a.c, m = a && a.m; if(!c) return null;
   const f = [];
-  f.push({k:'str', n:'Struttura dei prezzi', w:CYC_BC_W.str, s:cycClamp((c.bull - c.bear) / 5, -1, 1), v:`${c.bull} conferme rialziste · ${c.bear} ribassiste su 5`});
+  f.push({k:'str', n:'Struttura dei prezzi', w:CYC_BC_W.str, s:cycClamp((c.bull - c.bear) / 5, -1, 1), v:`${c.bull} conferme rialziste · ${c.bear} ribassiste su 5`, vs:`${c.bull}▲ · ${c.bear}▼ su 5`});
   const chg = m && typeof m.chg === 'number' ? m.chg : (typeof c.d1 === 'number' ? c.d1 : null), sd = c.sigAnn > 0 ? c.sigAnn / Math.sqrt(252) : 0;
-  if(chg != null && sd){ const z = chg / sd; f.push({k:'day', n:'Movimento di oggi', w:CYC_BC_W.day, s:cycClamp(z / 2, -1, 1), v:`${hSg(chg)}% · ${hNf(Math.abs(z), 1)}× il movimento giornaliero tipico`}); }
+  if(chg != null && sd){ const z = chg / sd; f.push({k:'day', n:'Movimento di oggi', w:CYC_BC_W.day, s:cycClamp(z / 2, -1, 1), v:`${hSg(chg)}% · ${hNf(Math.abs(z), 1)}× il movimento giornaliero tipico`, vs:`${hSg(chg)}% · ${hNf(Math.abs(z), 1)}×`}); }
   const bars = m && Array.isArray(m.bars) ? m.bars.filter(b => b && typeof b.pct === 'number') : [];
   if(bars.length){
     const tot = Math.max(100, bars.reduce((s, b) => s + b.pct, 0)), sgn = b => /green/.test(String(b.color)) ? 1 : /red/.test(String(b.color)) ? -1 : 0;
     const fav = bars.filter(b => sgn(b) > 0).length, con = bars.filter(b => sgn(b) < 0).length, mix = bars.length - fav - con;
-    f.push({k:'drv', n:'Driver del giorno (notizie, AI)', w:CYC_BC_W.drv, s:cycClamp(bars.reduce((s, b) => s + b.pct * sgn(b), 0) / tot, -1, 1), v:`${fav} favorevoli · ${con} contrari${mix ? ' · ' + mix + ' misti' : ''}`});
+    f.push({k:'drv', n:'Driver del giorno (notizie, AI)', w:CYC_BC_W.drv, s:cycClamp(bars.reduce((s, b) => s + b.pct * sgn(b), 0) / tot, -1, 1), v:`${fav} favorevoli · ${con} contrari${mix ? ' · ' + mix + ' misti' : ''}`, vs:`${fav} fav. · ${con} contr.`});
   }
   const W = f.reduce((s, x) => s + x.w, 0), comp = f.reduce((s, x) => s + x.s * x.w, 0) / W;
   const bias = comp >= 0.2 ? 'up' : comp <= -0.2 ? 'down' : 'flat';
@@ -3782,6 +3782,7 @@ async function cycLoad(){
     CYC_TRY++;
   }
   if(typeof liveKeepOpen === 'function') liveKeepOpen(renderMarketMonitor); else renderMarketMonitor();
+  try{ const s = document.getElementById('dpAssetSelect'); if(s && s.value && typeof renderDecisionPanel === 'function') renderDecisionPanel(s.value); }catch(e){}   // il Quadro decisionale usa lo stesso bias del Monitor: si aggiorna quando arriva il ciclo
 }
 renderMarketMonitor();
 setTimeout(cycLoad, 2500);                                          // dopo il primo disegno: non rallenta l'apertura
@@ -4446,18 +4447,16 @@ function setCotFilter(c, el){
   el.classList.add('active');
   renderCotCards();
 }
-// ---------- QUADRO DECISIONALE PER ASSET (COT + momentum prezzo + macro/DXY, solo dati reali) ----------
-// Mappa asset COT -> nome corrispondente in marketData (per prezzo/momentum/correlazione DXY).
-// Alcuni asset COT (Brent, Russell, Bitcoin, Ether) non hanno un corrispondente in marketData —
-// in quel caso il fattore "momentum" viene semplicemente escluso e il peso redistribuito,
-// invece di inventare un numero.
-const DP_COT_TO_MARKET = {
-  'Oro (COMEX)': 'Gold Futures', 'Argento (COMEX)': 'Silver Futures',
-  'WTI Crude Oil': 'WTI Crude Oil',
-  'EUR (Euro FX)': 'EUR/USD', 'GBP (Sterlina)': 'GBP/USD',
-  'US Dollar Index (DXY futures)': 'DXY',
-  'S&P 500 (E-mini)': 'S&P 500', 'Nasdaq 100': 'Nasdaq 100', 'Dow Jones': 'Dow Jones',
-  'VIX Futures': 'VIX',
+// ---------- QUADRO DECISIONALE PER ASSET (rifatto l'8 dic 2026: bias di oggi + avviso COT, solo dati reali) ----------
+// Prima univa COT (55%), momentum (25%) e macro/DXY (20%). Il COT veniva letto male (zero per quasi tutti gli asset) e, anche letto bene, la formula (segno della posizione netta ×
+// distanza del percentile da 50) mescolava due cose diverse; la confidenza saliva anche quando tutto era vicino a zero. Ora il BIAS è lo stesso della colonna «Bias oggi» del Monitor degli asset
+// (cycBias: struttura dei prezzi 40% + movimento di oggi 35% + driver delle notizie 25%) e il COT resta FUORI dal calcolo: è un AVVISO DI AFFOLLAMENTO (percentile a 52 settimane sopra l'85° o
+// sotto il 15°). Non è direzionale: non cambia il bias, invita alla prudenza.
+// Mappa asset COT -> asset del Monitor (ciclo di mercato). VIX ed Ether non hanno il ciclo: per loro il bias non è disponibile e resta l'avviso COT.
+const DP_COT_TO_CYC = {
+  'S&P 500 (E-mini)':'sp500', 'Nasdaq 100':'nasdaq', 'Dow Jones':'dow', 'Russell 2000':'russell',
+  'Oro (COMEX)':'gold', 'Argento (COMEX)':'silver', 'WTI Crude Oil':'wti', 'Brent Crude Oil':'brent',
+  'EUR (Euro FX)':'eurusd', 'GBP (Sterlina)':'gbpusd', 'JPY (Yen)':'usdjpy', 'US Dollar Index (DXY futures)':'dxy', 'Bitcoin Futures (CME)':'btc',
 };
 
 function populateDecisionPanelSelect(){
@@ -4468,107 +4467,88 @@ function populateDecisionPanelSelect(){
   if(prevVal && cotData.some(c=>c.asset===prevVal)) sel.value = prevVal;
 }
 
+// lo yen: i future sullo yen salgono quando lo yen si rafforza, cioè quando USD/JPY scende → il bias dello yen è l'opposto di quello di USD/JPY
+function dpInvertiYen(b){
+  if(!b) return null;
+  const flip = {up:'down', down:'up', flat:'flat'};
+  return Object.assign({}, b, {bias:flip[b.bias], comp:-b.comp, f:b.f.map(x => {
+    const v = x.k === 'str' ? x.v.replace(/^(\d+) conferme rialziste · (\d+) ribassiste/, (m, a, c) => `${c} conferme rialziste dello yen · ${a} ribassiste`)
+      : x.k === 'day' ? x.v.replace(/^([+−])/, s => s === '+' ? '−' : '+') : x.v;
+    const vs = x.k === 'str' ? (x.vs || '').replace(/^(\d+)▲ · (\d+)▼/, (m, a, c) => `${c}▲ · ${a}▼`) : x.k === 'day' ? (x.vs || '').replace(/^([+−])/, s => s === '+' ? '−' : '+') : x.vs;
+    return Object.assign({}, x, {s:-x.s, v, vs});
+  })});
+}
+
 function computeDecisionPanel(assetName){
   const cot = cotData.find(c=>c.asset===assetName);
   if(!cot) return null;
-  const marketName = DP_COT_TO_MARKET[assetName];
-  const mkt = marketName ? marketData.find(m=>m.name===marketName) : null;
-  const dxy = marketData.find(m=>m.name==='DXY');
-  const us10y = marketData.find(m=>m.name==='US 10Y Yield');
+  const key = DP_COT_TO_CYC[assetName], row = key ? cycRowData(key) : null;
+  let b = row ? cycBias(row) : null;
+  if(b && assetName === 'JPY (Yen)') b = dpInvertiYen(b);
+  return { cot, key, row, b };
+}
 
-  const factors = [];
-
-  // FATTORE 1: Posizionamento COT (peso base 55%, o 100% se momentum non disponibile)
-  const netStr = cot.netLbl.replace(/[^\d,.\-+]/g,'').replace(',', '.');
-  const netVal = parseFloat(netStr) || 0;
-  const cotSign = netVal > 0 ? 1 : netVal < 0 ? -1 : 0;
-  // intensità approssimata dalla presenza del percentile (pct), se disponibile, altrimenti dal segno soltanto
-  const cotIntensity = cot.pct != null ? Math.min(100, Math.abs(cot.pct - 50) * 2) : 60;
-  factors.push({
-    key:'cot', name:'Posizionamento (COT)', score: cotSign * cotIntensity,
-    val: cot.netLbl, meta: cot.asOf || 'CFTC', baseWeight: mkt ? 55 : 75,
-  });
-
-  // FATTORE 2: Momentum di prezzo (solo se esiste un corrispondente in marketData) — peso base 25%
-  if(mkt){
-    const chg = parseFloat(mkt.chg) || 0;
-    const momScore = Math.max(-100, Math.min(100, chg * 40)); // scala approssimativa: ±2,5% = ±100
-    factors.push({
-      key:'momentum', name:'Momentum prezzo', score: momScore,
-      val: `${chg>=0?'+':''}${chg.toFixed(2)}%`, meta:'oggi (live)', baseWeight: 25,
-    });
+// Avviso di affollamento: dove sta la posizione netta dei grandi operatori rispetto alle ultime 52 settimane (stesse soglie, 15° e 85°, del COT Report e del Glossario).
+function dpCotAvviso(cot, b){
+  const p = cot.pct;
+  if(p == null) return {lvl:'nd', html:`<p class="sx-dpn">COT: dato non ancora disponibile per questo contratto.</p>`};
+  const lungo = !/:\s*[-−]/.test(String(cot.netLbl)), net = escHtml(cot.netLbl);
+  if(p >= 85 || p <= 15){
+    const alto = p >= 85;
+    const prud = (b && ((alto && b.bias === 'up') || (!alto && b.bias === 'down'))) ? ` Il bias di oggi va nello stesso verso: più prudenza sulle nuove entrate.` : '';
+    return {lvl:alto ? 'alto' : 'basso', html:`<div class="dp-warn">⚠ <b>COT, posizionamento ${alto ? 'ai massimi' : 'ai minimi'} dell'ultimo anno</b> (${p}° percentile a 52 settimane · ${net}, ${lungo ? 'netto long' : 'netto short'}). Una posizione così estrema rispetto al passato è spesso già affollata o in via di svuotamento: resta poca benzina nella direzione già seguita e il prezzo può girare bruscamente.${prud} È un avviso: non cambia il bias.</div>`};
   }
-
-  // FATTORE 3: Macro / DXY (peso base 20%, o 25% se momentum assente)
-  let macroScore = 0, macroVal = 'n.d.', macroMeta = 'nessun dato disponibile';
-  if(assetName === 'US Dollar Index (DXY futures)'){
-    if(us10y){
-      const y = parseFloat(us10y.chg) || 0;
-      macroScore = Math.max(-100, Math.min(100, y * 60));
-      macroVal = `10Y ${y>=0?'+':''}${y.toFixed(2)}%`; macroMeta = 'rendimenti reali (proxy)';
-    }
-  } else if(dxy && mkt && mkt.corr && mkt.corr !== '—'){
-    const corrVal = parseFloat(String(mkt.corr).replace(',', '.')) || 0;
-    const dxyChg = parseFloat(dxy.chg) || 0;
-    macroScore = Math.max(-100, Math.min(100, -1 * Math.sign(corrVal||1) * dxyChg * 50));
-    macroVal = `DXY ${dxyChg>=0?'+':''}${dxyChg.toFixed(2)}% (corr ${mkt.corr})`; macroMeta = 'proxy correlazione DXY';
-  }
-  if(macroVal !== 'n.d.'){
-    factors.push({ key:'macro', name:'Macro / DXY', score: macroScore, val: macroVal, meta: macroMeta, baseWeight: mkt ? 20 : 25 });
-  }
-
-  // Normalizza i pesi a 100%
-  const totalWeight = factors.reduce((s,f)=>s+f.baseWeight, 0);
-  factors.forEach(f=>{ f.weight = Math.round((f.baseWeight/totalWeight)*100); f.contrib = (f.score * f.weight/100); });
-
-  const compositeScore = factors.reduce((s,f)=>s+f.contrib, 0);
-  const bias = compositeScore > 12 ? 'bull' : compositeScore < -12 ? 'bear' : 'neutral';
-  const biasLabel = bias==='bull' ? 'RIALZISTA' : bias==='bear' ? 'RIBASSISTA' : 'NEUTRALE';
-
-  const bullCount = factors.filter(f=>f.score>10).length;
-  const bearCount = factors.filter(f=>f.score<-10).length;
-  const neutralCount = factors.length - bullCount - bearCount;
-
-  // Confidenza: quanti fattori sono realmente disponibili su 3 possibili, e quanto concordano tra loro
-  const availabilityConf = (factors.length/3)*60; // max 60 punti per disponibilità dati
-  const agreementConf = factors.length>1 ? (1 - (Math.max(...factors.map(f=>f.score)) - Math.min(...factors.map(f=>f.score)))/200) * 40 : 20;
-  const confidence = Math.max(5, Math.min(95, Math.round(availabilityConf + agreementConf)));
-
-  return { cot, mkt, factors, compositeScore, bias, biasLabel, bullCount, bearCount, neutralCount, confidence, totalWeight: 100 };
+  return {lvl:'ok', html:`<p class="sx-dpn"><b>COT:</b> posizionamento non estremo (${p}° percentile a 52 settimane · ${net}). Nessun avviso di affollamento; il COT non entra nel bias.</p>`};
 }
 
 // ---------- QUADRO DECISIONALE PER ASSET e COT REPORT nel linguaggio a barre ----------
-// Quadro decisionale: segnale master, concordanza (barra dal centro: ribasso a sinistra, rialzo a destra), confidenza e una riga per driver con la sua barra.
+// Quadro decisionale: segnale master, concordanza (barra dal centro: ribasso a sinistra, rialzo a destra), confidenza e una riga per fattore con la sua barra; sotto, l'avviso COT.
 // COT Report: una riga per contratto con il percentile a 52 settimane sulla stessa scala della sezione (estremi sotto il 15° e sopra l'85°); toccando la riga si apre il dettaglio del report.
 function renderDecisionPanel(assetName){
   const dp = computeDecisionPanel(assetName);
   const container = document.getElementById('decisionPanelContainer');
   if(!container) return;
   if(!dp){ container.innerHTML = '<div class="section-note">Nessun dato disponibile per questo asset.</div>'; return; }
-  const TONE = {bull:'t-pos', bear:'t-neg', neutral:'t-warn'};
-  const side = s => s > 10 ? ['t-pos', 'Rialzo', 'v1'] : s < -10 ? ['t-neg', 'Ribasso', 'v-1'] : ['t-warn', 'Neutro', 'v0'];
+  const b = dp.b, sg = n => (n >= 0 ? '+' : '−') + Math.abs(n).toFixed(1);
   const today = new Date().toISOString().slice(0, 10);
   const nextEv = (typeof currentKeyEvent !== 'undefined' && currentKeyEvent) ? currentKeyEvent : null;
   const evWarn = nextEv && nextEv.stars >= 2 ? `<div class="dp-warn">⚠ Evento in calendario: <b>${nextEv.title}</b> — considera size ridotta o resta fuori attorno alla release.</div>` : '';
-  const dvBar = (s, cls) => `<span class="sx-tk dv"><i class="sx-bar ${s > 0 ? 'v1' : s < 0 ? 'v-1' : 'v0'}" style="${s === 0 ? '' : 'width:' + Math.max(2, Math.min(46, Math.abs(s) * 0.46)) + '%'}"></i></span>`;
-  const comp = dp.compositeScore, sg = n => (n >= 0 ? '+' : '') + n.toFixed(1);
-  const rows = dp.factors.map(f => {
-    const sd = side(f.score);
-    return sxRow('dp:' + f.key, sd[0] + ' sx-dpf', sxName(f.name, f.weight + '% del peso') + dvBar(f.score) + sxChip(sd[1]) + `<span class="sx-v dim">${escHtml(f.val)}</span><span class="sx-v"><b>${sg(f.contrib)}</b></span>`,
-      `<p>${escHtml(f.name)}: punteggio <b>${f.score >= 0 ? '+' : ''}${Math.round(f.score)}</b> su una scala da −100 a +100, peso <b>${f.weight}%</b>, contributo <b>${sg(f.contrib)}</b> al segnale. ${escHtml(f.meta || '')}.</p>`);
+  const av = dpCotAvviso(dp.cot, b);
+  const foot = `Bias di oggi: lo stesso calcolo della colonna «Bias oggi» del Monitor degli asset (struttura dei prezzi 40%, movimento di oggi rispetto al normale 35%, driver delle notizie 25%; se un fattore manca i pesi si ridistribuiscono). Il COT (CFTC${dp.cot.asOf ? ', ' + escHtml(dp.cot.asOf) : ''}) non entra nel bias: è un avviso di affollamento. Solo dati reali (Yahoo Finance, CFTC, analisi AI delle notizie): contesto, non un consiglio di investimento.`;
+  const sub = 'Bias di oggi (prezzi, movimento, notizie) e avviso di affollamento COT';
+  if(!b){
+    const perche = dp.row ? 'Sto calcolando il ciclo di mercato di questo asset: riprova tra un attimo.' : 'Per questo contratto il ciclo di mercato non è calcolato: il bias di oggi non è disponibile.';
+    container.innerHTML = `<div class="ikx sx">${sxPanel({icon:'scale', title:'Quadro decisionale', sub, bd:['off', 'live'], body:`<p class="sx-dpn">${perche}</p>` + av.html + evWarn, foot})}</div>`;
+    return;
+  }
+  const TONE = {up:'t-pos', down:'t-neg', flat:'t-warn'}, LAB = {up:'RIALZISTA', down:'RIBASSISTA', flat:'NEUTRALE'};
+  const side = s => s > 0.1 ? ['t-pos', 'Rialzo', 'v1'] : s < -0.1 ? ['t-neg', 'Ribasso', 'v-1'] : ['t-warn', 'Neutro', 'v0'];
+  const dvBar = s => `<span class="sx-tk dv"><i class="sx-bar ${s > 0 ? 'v1' : s < 0 ? 'v-1' : 'v0'}" style="${s === 0 ? '' : 'width:' + Math.max(2, Math.min(46, Math.abs(s) * 0.46)) + '%'}"></i></span>`;
+  const META = {
+    str:'Le cinque conferme del ciclo (medie a 50 e 200 giorni, RSI, slancio a 3 mesi, posizione nel range annuale): più concordano, più il punteggio è alto',
+    day:'Variazione di oggi divisa per il movimento giornaliero tipico dell\'asset (dalla volatilità annua): due volte il normale vale il massimo',
+    drv:'Fattori favorevoli meno contrari dell\'analisi AI «cosa lo muove», pesati per la loro intensità',
+  };
+  const comp = b.comp * 100;
+  const rows = b.f.map(f => {
+    const sd = side(f.s), score = f.s * 100, contrib = f.s * f.pw;
+    return sxRow('dp:' + f.k, sd[0] + ' sx-dpf', sxName(f.n, f.pw + '% del peso') + dvBar(score) + sxChip(sd[1]) + `<span class="sx-v dim">${escHtml(f.vs || f.v)}</span><span class="sx-v"><b>${sg(contrib)}</b></span>`,
+      `<p>${escHtml(f.n)}: ${escHtml(f.v)}. Punteggio <b>${score >= 0 ? '+' : '−'}${Math.abs(Math.round(score))}</b> su una scala da −100 a +100, peso <b>${f.pw}%</b>, contributo <b>${sg(contrib)}</b> al segnale. ${escHtml(META[f.k] || '')}.</p>`);
   }).join('');
-  const strip = sxStrip([['t-pos', dp.bullCount], ['t-warn', dp.neutralCount], ['t-neg', dp.bearCount]], `<b>${dp.bullCount} driver spingono al rialzo</b>, ${dp.bearCount} al ribasso, ${dp.neutralCount} neutri → bias ${dp.biasLabel} (${sg(comp)}).`);
-  const head = '<div class="sx-h sx-dpf"><span>Driver</span><span class="c">Ribasso ← → Rialzo</span><span>Lato</span><span>Valore</span><span>Contrib.</span></div>';
-  const master = `<div class="sx-dpm ${TONE[dp.bias]}"><div><span class="l">Segnale master · ${today}</span><b class="sig">${dp.biasLabel}</b></div>`
-    + `<div><span class="l">Concordanza dei driver<em>${sg(comp)}</em><small> sul ${dp.totalWeight}% del peso</small></span>${dvBar(comp)}</div>`
-    + `<div><span class="l">Confidenza<em>${dp.confidence}%</em></span><span class="sx-tk conf" style="--p:${dp.confidence}"><i class="sx-bar"></i></span></div></div>`;
-  const price = dp.mkt ? `${escHtml(dp.mkt.val)}${typeof dp.mkt.chg === 'number' ? ` <span style="color:${dp.mkt.chg >= 0 ? 'var(--green)' : 'var(--red)'};">${dp.mkt.chg >= 0 ? '▲' : '▼'} ${dp.mkt.chg}%</span>` : ''}` : '';
+  const nUp = b.f.filter(f => f.s > 0.1).length, nDn = b.f.filter(f => f.s < -0.1).length, nFl = b.f.length - nUp - nDn;
+  const strip = sxStrip([['t-pos', nUp], ['t-warn', nFl], ['t-neg', nDn]], `<b>${nUp} ${nUp === 1 ? 'fattore spinge' : 'fattori spingono'} al rialzo</b>, ${nDn} al ribasso, ${nFl} neutri → bias ${LAB[b.bias]} (${sg(comp)}).`);
+  const head = '<div class="sx-h sx-dpf"><span>Fattore</span><span class="c">Ribasso ← → Rialzo</span><span>Lato</span><span>Valore</span><span>Contrib.</span></div>';
+  const master = `<div class="sx-dpm ${TONE[b.bias]}"><div><span class="l">Segnale master · ${today}</span><b class="sig">${LAB[b.bias]}</b></div>`
+    + `<div><span class="l">Concordanza dei fattori<em>${sg(comp)}</em><small> sul 100% del peso</small></span>${dvBar(comp)}</div>`
+    + `<div><span class="l">Confidenza<em>${b.conf}%</em></span><span class="sx-tk conf" style="--p:${b.conf}"><i class="sx-bar"></i></span></div></div>`;
+  const manca = b.mancano.length ? ` Qui ${b.mancano.length > 1 ? 'mancano' : 'manca'} ${b.mancano.map(k => ({str:'la struttura dei prezzi', day:'il movimento di oggi', drv:'i driver delle notizie'}[k])).join(' e ')}: i pesi si ridistribuiscono e la confidenza è più bassa.` : '';
+  const yen = dp.key === 'usdjpy' ? ' Per lo yen il calcolo è fatto su USD/JPY e invertito (yen forte = USD/JPY che scende).' : '';
+  const price = dp.row && dp.row.m ? `${escHtml(dp.row.m.val)}${typeof dp.row.m.chg === 'number' ? ` <span style="color:${dp.row.m.chg >= 0 ? 'var(--green)' : 'var(--red)'};">${dp.row.m.chg >= 0 ? '▲' : '▼'} ${dp.row.m.chg}%</span>` : ''}` : '';
   const body = master
-    + `<p class="sx-dpn">Il posizionamento COT${dp.factors.some(f => f.key === 'momentum') ? ' e il momentum di prezzo' : ''} ${dp.bias === 'neutral' ? 'non danno una direzione chiara' : `spingono al ${dp.bias === 'bull' ? 'rialzo' : 'ribasso'}`}${dp.factors.length > 1 ? ', mentre gli altri fattori pesano diversamente' : ''}. Lettura costruita sul ${dp.totalWeight}% del peso disponibile (${dp.factors.length} di 3 fattori con dato reale).</p>`
-    + strip + head + rows + evWarn
-    + `<p class="sx-dpn"><b>Operativamente:</b> ${dp.confidence < 40 ? 'convinzione bassa — solo setup molto selettivi o resta fuori.' : dp.confidence < 65 ? 'convinzione moderata — size prudente, solo setup allineati al segnale.' : 'convinzione più solida — ma verifica sempre il contesto prima di operare.'}</p>`;
-  const foot = `COT · ${dp.cot && dp.cot.asOf ? escHtml(dp.cot.asOf.split(' ')[0] + ' ' + (dp.cot.asOf.split(' ')[1] || '')) : 'n.d.'} · ${dp.mkt ? 'Prezzo/Momentum live oggi: ' + price : 'Momentum non disponibile per questo asset'}. Modello a 3 fattori costruito solo su dati reali disponibili (CFTC, Yahoo Finance, Frankfurter/FRED): niente flussi CME né retail contrarian, che richiederebbero fonti a pagamento.`;
-  container.innerHTML = `<div class="ikx sx">${sxPanel({icon:'scale', title:'Quadro decisionale', sub:'COT, momentum di prezzo e macro/DXY in un solo segnale', bd:['off', 'live'], body, foot})}</div>`;
+    + `<p class="sx-dpn">${b.bias === 'flat' ? 'I fattori non danno una direzione chiara' : `I fattori spingono al ${b.bias === 'up' ? 'rialzo' : 'ribasso'}`}${b.f.length > 1 ? ', con pesi diversi' : ''}. Lettura costruita sul 100% del peso disponibile (${b.f.length} fattori su 3 con dato reale).${manca}${yen}</p>`
+    + strip + head + rows + av.html + evWarn
+    + `<p class="sx-dpn"><b>Operativamente:</b> ${b.conf < 40 ? 'convinzione bassa — solo setup molto selettivi o resta fuori.' : b.conf < 65 ? 'convinzione moderata — size prudente, solo setup allineati al segnale.' : 'convinzione più solida — ma verifica sempre il contesto prima di operare.'}</p>`;
+  container.innerHTML = `<div class="ikx sx">${sxPanel({icon:'scale', title:'Quadro decisionale', sub, bd:['off', 'live'], body, foot: foot + (price ? ' Prezzo live: ' + price + '.' : '')})}</div>`;
 }
 
 function renderCotCards(){
@@ -7210,9 +7190,9 @@ if('serviceWorker' in navigator){ window.addEventListener('load', ()=>{ navigato
       `La scala va da paura estrema (sinistra) ad avidità estrema (destra); il punto indica il valore di oggi. AAII dice quanti investitori sono rialzisti, neutrali o ribassisti.`,
       `Gli estremi spesso precedono un'inversione: troppa avidità = rischio di calo, troppa paura = possibile rimbalzo.`],
     'Quadro decisionale': [
-      `Un segnale unico che unisce posizionamento COT (peso 55%), momentum di prezzo (25%) e macro/dollaro (20%).`,
-      `Ogni fattore ha un punteggio da −100 a +100 e un peso; il segnale finale dice se il quadro è rialzista, ribassista o neutro. Scegli l'asset dal menu.`,
-      `Unisce tre letture indipendenti: se concordano il segnale è più solido, se divergono meglio aspettare.`],
+      `Il bias di oggi dell'asset: struttura dei prezzi (peso 40%), movimento di oggi rispetto al normale (35%) e driver delle notizie (25%). È lo stesso calcolo della colonna «Bias oggi» del Monitor degli asset.`,
+      `Ogni fattore ha un punteggio da −100 a +100 e un peso; il segnale finale dice se il quadro è rialzista, ribassista o neutro, e la confidenza quanto i fattori concordano e quanto il segnale è forte. Scegli l'asset dal menu.`,
+      `Il COT non entra nel calcolo: compare come avviso quando la posizione dei grandi operatori è estrema (sopra l'85° o sotto il 15° percentile), perché resta poca benzina e il prezzo può girare. Se i fattori concordano il segnale è più solido, se divergono meglio aspettare.`],
     'COT Report — tutti i contratti': [
       `Il rapporto completo della CFTC: per ogni contratto, quanti long e short hanno i grandi operatori e la posizione netta.`,
       `Netto = long meno short. Una variazione settimanale positiva significa che i grandi hanno comprato. Tocca una riga per i dettagli; il percentile dice quanto la posizione è estrema.`,
