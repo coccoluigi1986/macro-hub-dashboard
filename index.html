@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="it" data-font="4">
-<head><script>try{if(localStorage.getItem("mhub_tema")==="chiaro"){var l=document.createElement("link");l.id="pu-tema-css";l.rel="stylesheet";l.href="/tema-chiaro.css?v=a1e1a349";l.setAttribute("blocking","render");document.head.appendChild(l);document.documentElement.setAttribute("data-theme","light")}}catch(e){}</script><script id="nl-fetch">
+<head><script>try{if(localStorage.getItem("mhub_tema")==="chiaro"){var l=document.createElement("link");l.id="pu-tema-css";l.rel="stylesheet";l.href="/tema-chiaro.css?v=c1d4eea2";l.setAttribute("blocking","render");document.head.appendChild(l);document.documentElement.setAttribute("data-theme","light")}}catch(e){}</script><script id="nl-fetch">
 /* cache dei formattatori Intl. Number.prototype.toLocaleString e Date.prototype.toLocale{,Date,Time}String creano un nuovo Intl.*Format a ogni chiamata
    (40-50 us per un numero, 100-160 us per una data con fuso orario); con un formattatore per (lingua, opzioni) si scende a 1-9 us. Il risultato e' IDENTICO (stessa specifica: toLocaleString
    = new Intl.NumberFormat(l, o).format(x); per le date si replicano i valori predefiniti di ToDateTimeOptions). Se qualcosa non e' previsto (dateStyle, timeStyle, argomenti strani)
@@ -1447,7 +1447,8 @@ section#hub-ind{--sec:#A3E635;}
 .cyc-bar{display:flex; gap:2px; height:18px;} .cyc-bar i{display:flex; align-items:center; justify-content:center; min-width:22px; border-radius:5px; background:color-mix(in srgb,var(--c) 78%,#08101F); color:#06101F; font:700 10.5px/1 var(--fm);}
 .cyc-bar i.t-pos{--c:#34D399;} .cyc-bar i.t-neu{--c:#7FB0FF;} .cyc-bar i.t-warn{--c:#E0A94D;} .cyc-bar i.t-neg{--c:#F0685E;}
 /* colonne: asset · prezzo · andamento · barra del ciclo · fase · conferme */
-.cyc-r, .cyc-zt{display:grid; grid-template-columns:160px 108px 84px minmax(190px,1fr) 124px 132px; gap:0 12px;}
+/* (3 dic: aggiunta la colonna "Bias oggi" con la confidenza: le altre colonne si stringono un poco) */
+.cyc-r, .cyc-zt{display:grid; grid-template-columns:148px 100px 74px minmax(150px,1fr) 108px 120px 128px; gap:0 10px;}
 .cyc-zt{margin-bottom:1px;} .cyc-zt .z{display:grid; grid-template-columns:repeat(4,1fr); text-align:center;}
 .cyc-zt .z span{padding:0 2px 4px; font:500 9px/1.2 var(--fm); letter-spacing:.08em; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .cyc-zt .z span:nth-child(1){color:#34D399;} .cyc-zt .z span:nth-child(2){color:#7FB0FF;} .cyc-zt .z span:nth-child(3){color:#E0A94D;} .cyc-zt .z span:nth-child(4){color:#F0685E;}
@@ -1490,11 +1491,26 @@ section#hub-ind{--sec:#A3E635;}
 .cyc-why h6{display:flex; align-items:center; gap:8px;} .cyc-why h6 .h-bd::after{display:none;}
 .cyc-why{margin-top:9px; padding-top:8px; border-top:1px solid rgba(255,255,255,.07);} .cyc-why .h-plain,.cyc-why .h-clamp{font-size:12.5px;}
 .cyc-ft{margin-top:8px; font-size:11px; line-height:1.5; color:var(--dim2);}
-@media(max-width:1100px){ .cyc-r, .cyc-zt{grid-template-columns:146px 100px 0 minmax(150px,1fr) 118px 120px;} .cyc-s{display:none;} .cyc-d{grid-template-columns:1fr 1fr;} .cyc-d > div:last-child{grid-column:1 / -1;} }
+/* Bias di oggi e confidenza: verso più probabile della giornata (rialzista · neutrale · ribassista) e quanto è solido; verde/rosso come le conferme, neutro grigio */
+.cyc-bc{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:3px 7px; align-items:center; justify-items:start; min-width:0;}
+.cyc-bc .bd{grid-column:1 / -1; font:600 10.5px/1.2 var(--fm); white-space:nowrap; color:var(--dim);} .cyc-bc.up .bd{color:#34D399;} .cyc-bc.down .bd{color:#F0685E;}
+.cyc-bc .cf{display:block; width:100%; height:5px; border-radius:3px; background:rgba(255,255,255,.12); overflow:hidden;}
+.cyc-bc .cf i{display:block; height:100%; border-radius:3px; background:var(--dim);} .cyc-bc.up .cf i{background:#34D399;} .cyc-bc.down .cf i{background:#F0685E;}
+.cyc-bc em{font:600 10.5px/1 var(--fm); font-style:normal; color:var(--text2);}
+.cyc-bc.wait{color:var(--dim2); font:500 10.5px/1 var(--fm);}
+/* blocco nel dettaglio: i tre fattori con il loro peso e la sintesi */
+.cyc-bcd{grid-column:1 / -1; display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:10px 26px; padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,.08);}
+.cyc-bv{position:relative; display:block; width:84px; height:8px; border-radius:4px; background:rgba(255,255,255,.08);}
+.cyc-bv::before{content:""; position:absolute; left:50%; top:-2px; bottom:-2px; width:1px; background:rgba(190,200,225,.5);} .cyc-bv i{position:absolute; top:0; bottom:0; border-radius:4px;}
+.cyc-bv.p i{left:50%; background:linear-gradient(90deg,rgba(52,211,153,.4),#34D399);} .cyc-bv.n i{right:50%; background:linear-gradient(270deg,rgba(240,104,94,.4),#F0685E);}
+.cyc-bcm{display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 12px; margin-bottom:6px;} .cyc-bcm b{font:700 15px/1.25 var(--fh); color:var(--text);} .cyc-bcm.up b{color:#34D399;} .cyc-bcm.down b{color:#F0685E;}
+.cyc-bcm span{font:600 11px/1.3 var(--fm); color:var(--dim);}
+@media(max-width:1100px){ .cyc-r, .cyc-zt{grid-template-columns:136px 92px 0 minmax(110px,1fr) 100px 112px 120px;} .cyc-bcd{grid-template-columns:minmax(0,1fr);} .cyc-s{display:none;} .cyc-d{grid-template-columns:1fr 1fr;} .cyc-d > div:last-child{grid-column:1 / -1;} }
 @media(max-width:760px){
   .cyc-card{padding:11px 12px 9px;} .cyc-sum{grid-template-columns:minmax(0,1fr);}
   .cyc-zt{display:none;}
-  .cyc-r{grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"n p" "t t" "h f"; gap:0 10px; min-height:0; padding:7px 0 6px;}
+  .cyc-r{grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"n p" "t t" "h f" "b b"; gap:0 10px; min-height:0; padding:7px 0 6px;}
+  .cyc-bc{grid-area:b; grid-template-columns:auto minmax(60px,1fr) auto; gap:0 8px; margin-top:5px;} .cyc-bc .bd{grid-column:auto;}
   .cyc-n{grid-area:n;} .cyc-p{grid-area:p; text-align:right;} .cyc-ph{grid-area:h;} .cyc-s{display:none;}
   .cyc-r .ikx-tk{grid-area:t; min-height:24px; margin:6px 0 4px;} .cyc-cf{grid-area:f; justify-items:end; gap:3px;}
   .cyc-d{grid-template-columns:minmax(0,1fr); padding:10px 11px;}
@@ -3660,9 +3676,58 @@ function cycDetail(a){
   const flags = cycFlags(c).map(([k, t]) => `<li class="${k}">${escHtml(t)}</li>`).join('');
   const kp = m ? `<div class="cyc-kp"><span>Volatilità 7g <b>${escHtml(m.vol)}</b></span><span>Correlazione DXY <b>${escHtml(m.corr)}</b></span></div>` : '';
   const why = m && m.driver && !/in caricamento/i.test(m.driver) ? `<div class="cyc-why"><h6>Da cosa si muove e perché <span class="h-bd ai">AI</span></h6>${hExp(m.driver, 4)}</div>` : '';
-  return `<div class="cyc-d"><div><h6>Le cinque conferme</h6>${fac}<p class="cyc-sc">${c.bull} rialziste · ${c.bear} ribassiste · ${5 - c.bull - c.bear} neutre. Fase: ${escHtml(CYC_PH[c.phase])}, ${hNf(c.rangePos, 0)}% del range annuale.</p></div>`
+  return `<div class="cyc-d">${cycBcDetail(cycBias(a))}<div><h6>Le cinque conferme</h6>${fac}<p class="cyc-sc">${c.bull} rialziste · ${c.bear} ribassiste · ${5 - c.bull - c.bear} neutre. Fase: ${escHtml(CYC_PH[c.phase])}, ${hNf(c.rangePos, 0)}% del range annuale.</p></div>`
     + `<div><h6>Livelli per il grafico <small>tocca per copiare</small></h6><div class="cyc-lvs">${lev}</div><p class="cyc-sc">ATR(14) = ${cycN(L.atr, p)} (${hNf(L.atrPct, 1)}% del prezzo): la distanza media che l'asset percorre in un giorno. Lo stop a 2×ATR è un riferimento, non un consiglio.</p></div>`
     + `<div>${flags ? `<h6>Segnali di attenzione</h6><ul class="cyc-fl">${flags}</ul>` : ''}${kp}${why}</div></div>`;
+}
+// ---------- BIAS DI OGGI E CONFIDENZA (per asset) ----------
+// Verso più probabile della GIORNATA (rialzista, neutrale, ribassista) e quanto è solido. Si combinano tre fatti reali già nella pagina:
+//  1) la STRUTTURA dei prezzi: le cinque conferme del ciclo (peso 40%);
+//  2) il MOVIMENTO DI OGGI rispetto a quello tipico dell'asset: variazione ÷ movimento giornaliero normale, ricavato dalla volatilità annua (peso 35%);
+//  3) i DRIVER del giorno dalle notizie: i fattori favorevoli meno i contrari dell'analisi AI «cosa lo muove» (peso 25%; solo per gli asset che li hanno).
+// Se un fattore manca i pesi si ridistribuiscono sugli altri e la confidenza scende. Confidenza = quanti fattori ci sono (30%) + quanto concordano (35%) + quanto è forte il segnale (35%).
+// È contesto sull'umore della giornata, non un consiglio: non usa il posizionamento COT (che ha già i suoi indicatori) e non cambia la fase del ciclo.
+const CYC_BC_W = {str:40, day:35, drv:25};
+const CYC_BB = {up:['Rialzista', '▲'], down:['Ribassista', '▼'], flat:['Neutrale', '●']};
+const cycClamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+function cycBias(a){
+  const c = a && a.c, m = a && a.m; if(!c) return null;
+  const f = [];
+  f.push({k:'str', n:'Struttura dei prezzi', w:CYC_BC_W.str, s:cycClamp((c.bull - c.bear) / 5, -1, 1), v:`${c.bull} conferme rialziste · ${c.bear} ribassiste su 5`});
+  const chg = m && typeof m.chg === 'number' ? m.chg : (typeof c.d1 === 'number' ? c.d1 : null), sd = c.sigAnn > 0 ? c.sigAnn / Math.sqrt(252) : 0;
+  if(chg != null && sd){ const z = chg / sd; f.push({k:'day', n:'Movimento di oggi', w:CYC_BC_W.day, s:cycClamp(z / 2, -1, 1), v:`${hSg(chg)}% · ${hNf(Math.abs(z), 1)}× il movimento giornaliero tipico`}); }
+  const bars = m && Array.isArray(m.bars) ? m.bars.filter(b => b && typeof b.pct === 'number') : [];
+  if(bars.length){
+    const tot = Math.max(100, bars.reduce((s, b) => s + b.pct, 0)), sgn = b => /green/.test(String(b.color)) ? 1 : /red/.test(String(b.color)) ? -1 : 0;
+    const fav = bars.filter(b => sgn(b) > 0).length, con = bars.filter(b => sgn(b) < 0).length, mix = bars.length - fav - con;
+    f.push({k:'drv', n:'Driver del giorno (notizie, AI)', w:CYC_BC_W.drv, s:cycClamp(bars.reduce((s, b) => s + b.pct * sgn(b), 0) / tot, -1, 1), v:`${fav} favorevoli · ${con} contrari${mix ? ' · ' + mix + ' misti' : ''}`});
+  }
+  const W = f.reduce((s, x) => s + x.w, 0), comp = f.reduce((s, x) => s + x.s * x.w, 0) / W;
+  const bias = comp >= 0.2 ? 'up' : comp <= -0.2 ? 'down' : 'flat';
+  const sc = f.map(x => x.s), spread = Math.max(...sc) - Math.min(...sc);
+  const avail = f.length / 3, agree = f.length > 1 ? 1 - spread / 2 : 0.5, strength = Math.min(1, Math.abs(comp) / 0.6);
+  const conf = cycClamp(Math.round(100 * (0.30 * avail + 0.35 * agree + 0.35 * strength)), 5, 95);
+  f.forEach(x => { x.pw = Math.round(x.w / W * 100); });
+  return {f, comp, bias, conf, lvl: conf >= 65 ? 'alta' : conf >= 40 ? 'media' : 'bassa', mancano: ['str', 'day', 'drv'].filter(k => !f.some(x => x.k === k))};
+}
+// riga di un asset (ciclo + prezzo live) per chi la chiede da fuori (Glossario e ricerca)
+function cycRowData(key){
+  const x = CYC_LIST.find(r => r.key === key); if(!x) return null;
+  return Object.assign({}, x, {c:((CYC && CYC.assets) || []).find(y => y.key === key) || null, m:x.mi ? marketData.find(d => d.name === x.mi) : null});
+}
+function cycBcCell(b){
+  if(!b) return '<span class="cyc-bc wait">calcolo…</span>';
+  const [lab, ic] = CYC_BB[b.bias];
+  return `<span class="cyc-bc ${b.bias}" title="Bias di oggi: ${lab} · confidenza ${b.conf}% (${b.lvl}). Apri la riga per vedere come si calcola."><b class="bd">${ic} ${lab}</b><span class="cf" role="img" aria-label="Confidenza ${b.conf}%"><i style="width:${b.conf}%"></i></span><em>${b.conf}%</em></span>`;
+}
+function cycBcDetail(b){
+  if(!b) return '';
+  const [lab] = CYC_BB[b.bias], NOMI = {str:'la struttura dei prezzi', day:'il movimento di oggi', drv:'i driver delle notizie'};
+  const rows = b.f.map(x => `<div class="cyc-f" title="Peso di questo fattore nel bias: ${x.pw}%"><span class="ln">${escHtml(x.n)}<em>${escHtml(x.v)} · peso ${x.pw}%</em></span><span class="cyc-bv ${x.s >= 0 ? 'p' : 'n'}"><i style="width:${Math.round(Math.abs(x.s) * 50)}%"></i></span><b class="tx v${x.s > 0.1 ? '1' : x.s < -0.1 ? '-1' : '0'}">${x.s > 0.1 ? 'Rialzista' : x.s < -0.1 ? 'Ribassista' : 'Neutro'}</b></div>`).join('');
+  const manca = b.mancano.length ? ` Qui ${b.mancano.length > 1 ? 'mancano' : 'manca'}: ${b.mancano.map(k => NOMI[k]).join(' e ')} (i pesi si ridistribuiscono e la confidenza è più bassa).` : '';
+  return `<div class="cyc-bcd"><div><h6>Bias di oggi e confidenza <small>tre fattori reali</small></h6>${rows}</div>`
+    + `<div><div class="cyc-bcm ${b.bias}"><b>${CYC_BB[b.bias][1]} ${lab}</b><span>confidenza ${b.conf}% · ${b.lvl}</span></div>`
+    + `<p class="cyc-sc">Il bias combina la struttura dei prezzi (40%), il movimento di oggi rispetto al normale (35%) e i driver delle notizie (25%). La confidenza sale quando i fattori ci sono tutti, concordano e il segnale è forte; scende se si contraddicono.${manca} È contesto sull'umore della giornata, non un consiglio.</p></div></div>`;
 }
 function cycRow(a, idx){
   const c = a.c, m = a.m, k = a.key, open = CYC_OPEN.has(k);
@@ -3679,7 +3744,8 @@ function cycRow(a, idx){
     + `<span class="cyc-s ${c && c.spark[c.spark.length - 1] >= c.spark[0] ? 'u' : 'd'}">${sp}</span>`
     + `<span class="ikx-tk">${c ? '<i class="ikx-bar"></i>' : ''}</span>`
     + `<span class="cyc-ph">${c ? `<span class="ikx-bd"><i></i>${escHtml(CYC_PH[c.phase])}</span>` : '<span class="cyc-wait">calcolo…</span>'}</span>`
-    + `<span class="cyc-cf"><span class="pips">${pips}</span><b class="bs ${c ? c.bias : ''}">${c ? (c.bias === 'mixed' ? 'Segnali misti' : n + ' su 5 ' + bias[1]) : ''}</b></span></div>${cycDetail(a)}</div>`;
+    + `<span class="cyc-cf"><span class="pips">${pips}</span><b class="bs ${c ? c.bias : ''}">${c ? (c.bias === 'mixed' ? 'Segnali misti' : n + ' su 5 ' + bias[1]) : ''}</b></span>`
+    + cycBcCell(cycBias(a)) + `</div>${cycDetail(a)}</div>`;
 }
 function renderMarketMonitor(){
   const el = document.getElementById('marketMonitorContainer');
@@ -3690,15 +3756,16 @@ function renderMarketMonitor(){
   const body = rows.map(a => { const g = a.grp !== last ? `<div class="cyc-g">${escHtml(a.grp)}</div>` : ''; last = a.grp; return g + cycRow(a, idx++); }).join('');
   const have = rows.filter(a => a.c), cnt = {acc:0, up:0, dist:0, down:0}; have.forEach(a => { cnt[a.c.phase]++; });
   const tot = have.length || 1, weak = cnt.dist + cnt.down;
+  const bc = {up:0, down:0, flat:0}; have.forEach(a => { const b = cycBias(a); if(b) bc[b.bias]++; });   // quanti asset hanno oggi un bias rialzista, ribassista o neutrale
   const strip = have.length ? `<div class="cyc-sum"><div class="cyc-bar" role="img" aria-label="Asset per fase del ciclo">${['acc', 'up', 'dist', 'down'].filter(p => cnt[p]).map(p => `<i class="${CYC_T[p]}" style="flex:${cnt[p]}">${cnt[p]}</i>`).join('')}</div>`
-    + `<p><b>${weak} asset su ${have.length}</b> sono in distribuzione o in ribasso (${cnt.dist} + ${cnt.down}); <b>${cnt.up + cnt.acc}</b> in rialzo o accumulazione (${cnt.up} + ${cnt.acc}).</p></div>` : '';
+    + `<p><b>${weak} asset su ${have.length}</b> sono in distribuzione o in ribasso (${cnt.dist} + ${cnt.down}); <b>${cnt.up + cnt.acc}</b> in rialzo o accumulazione (${cnt.up} + ${cnt.acc}). Bias di oggi: <b>${bc.down}</b> ribassisti, <b>${bc.flat}</b> neutrali, <b>${bc.up}</b> rialzisti.</p></div>` : '';
   el.innerHTML = `<div class="ikx cyc${CYC_DRAWN ? ' still' : ''}"><div class="cyc-card">`
     + `<div class="cyc-hh"><div class="cyc-t">${hIco('trend')}<div><h4>Monitor degli asset e ciclo di mercato</h4><p>Dove si trova ogni asset nel suo ciclo, con le conferme oggettive e i livelli da usare sul grafico.</p></div><span class="h-bds"><span class="h-bd live">Live</span></span></div>`
     + `<div class="ikx-lg"><span><i class="gb"></i>Posizione nel ciclo</span><span><i class="gl"></i>Confini tra le fasi</span><span><i class="gr"></i>Fine del ribasso</span></div></div>`
     + strip
-    + `<div class="cyc-zt"><span></span><span></span><span></span><span class="z"><span>Accumulazione</span><span>Rialzo</span><span>Distribuzione</span><span>Ribasso</span></span><span class="h">Fase</span><span class="h">Conferme</span></div>`
+    + `<div class="cyc-zt"><span></span><span></span><span></span><span class="z"><span>Accumulazione</span><span>Rialzo</span><span>Distribuzione</span><span>Ribasso</span></span><span class="h">Fase</span><span class="h">Conferme</span><span class="h">Bias oggi</span></div>`
     + body
-    + `<p class="cyc-ft">Fase del ciclo e conferme sono calcolate dai prezzi giornalieri reali (Yahoo Finance) con regole fisse: media a 200 e a 50 giorni, RSI, slancio a 3 mesi e posizione nel range annuale. Più barre sono concordi, più il segnale è confermato. Lettura oggettiva dei prezzi, non un consiglio d'investimento.${CYC ? ' Ultimo dato: ' + escHtml(CYC.assets[0] ? CYC.assets[0].asof : '') + '.' : ''}</p></div></div>`;
+    + `<p class="cyc-ft">Fase del ciclo e conferme sono calcolate dai prezzi giornalieri reali (Yahoo Finance) con regole fisse: media a 200 e a 50 giorni, RSI, slancio a 3 mesi e posizione nel range annuale. Più barre sono concordi, più il segnale è confermato. Il bias di oggi combina la struttura dei prezzi, il movimento del giorno rispetto al normale e i driver delle notizie (analisi AI); la confidenza dice quanto questi fattori concordano e quanto il segnale è forte. Lettura oggettiva dei prezzi, non un consiglio d'investimento.${CYC ? ' Ultimo dato: ' + escHtml(CYC.assets[0] ? CYC.assets[0].asof : '') + '.' : ''}</p></div></div>`;
   if(have.length) CYC_DRAWN = true;
 }
 let CYC_TRY = 0;
@@ -7066,7 +7133,7 @@ if('serviceWorker' in navigator){ window.addEventListener('load', ()=>{ navigato
       `Una notizia forte muove più mercati insieme: qui vedi chi ha reagito e quanto.`],
     'Monitor degli asset e ciclo di mercato': [
       `In che fase del ciclo è ogni asset: <b>Accumulazione</b> (dopo un calo il prezzo prova a ripartire), <b>Rialzo</b>, <b>Distribuzione</b> (i massimi si indeboliscono) o <b>Ribasso</b>.`,
-      `La barra va dal verde (accumulazione) all'azzurro, al giallo e al rosso. I cinque quadratini sono controlli oggettivi sui prezzi: verde rialzista, rosso ribassista. Tocca una riga per i livelli da riportare sul grafico (medie, massimi, stop).`,
+      `La barra va dal verde (accumulazione) all'azzurro, al giallo e al rosso. I cinque quadratini sono controlli oggettivi sui prezzi: verde rialzista, rosso ribassista. La colonna «Bias oggi» dice verso dove spinge la giornata (rialzista, neutrale, ribassista) e quanto è solido: la percentuale è la confidenza, più alta quando struttura dei prezzi, movimento di oggi e notizie vanno nello stesso verso. Tocca una riga per i livelli da riportare sul grafico (medie, massimi, stop) e per vedere come si calcola il bias.`,
       `Prima di aprire un'operazione ti dice se vai nel verso del ciclo o contro: più conferme concordano, più il segnale è solido.`],
     'Cosa prezza il mercato': [
       `Le aspettative nascoste nei prezzi: tassi Fed attesi, rendimenti reali, inflazione attesa, paura (VIX), oro e dollaro.`,
@@ -8699,7 +8766,7 @@ const varKind = p => (ACC_VARS.test(p) || TXT_VARS.test(p)) ? 'text' : 'bg';
   let temaCss = null;
   function loadTemaCss(){
     const ex = document.getElementById('pu-tema-css'); if(ex) return temaCss || Promise.resolve();
-    return temaCss = new Promise((ok, ko) => { const l = document.createElement('link'); l.id = 'pu-tema-css'; l.rel = 'stylesheet'; l.href = '/tema-chiaro.css?v=a1e1a349'; l.onload = () => ok(); l.onerror = () => { l.remove(); temaCss = null; ko(new Error('tema non caricato')); }; document.head.appendChild(l); });
+    return temaCss = new Promise((ok, ko) => { const l = document.createElement('link'); l.id = 'pu-tema-css'; l.rel = 'stylesheet'; l.href = '/tema-chiaro.css?v=c1d4eea2'; l.onload = () => ok(); l.onerror = () => { l.remove(); temaCss = null; ko(new Error('tema non caricato')); }; document.head.appendChild(l); });
   }
   function applyTema(t){
     document.documentElement.setAttribute('data-theme', t === 'chiaro' ? 'light' : 'dark');
@@ -8732,6 +8799,7 @@ const varKind = p => (ACC_VARS.test(p) || TXT_VARS.test(p)) ? 'text' : 'bg';
     [0, 'DXY', 'L’indice del dollaro contro sei valute principali (soprattutto l’euro). Dollaro forte di solito pesa su oro e materie prime.', 'mercati'],
     [0, 'Spread high yield', 'Quanto rendono in più le obbligazioni delle aziende più rischiose rispetto ai titoli di Stato. Se si allarga, il mercato ha paura dei fallimenti.', 'macro'],
     [0, 'Liquidità', '<b>Nei dati macro:</b> quanto denaro circola nel sistema (bilancio Fed, conto del Tesoro, riserve delle banche): più ce n’è, più i prezzi sono sostenuti. <b>Nel trading:</b> gli ordini in attesa sopra i massimi e sotto i minimi (stop e ingressi): il prezzo spesso va a prenderli prima di girare.', 'macro'],
+    [0, 'Confidenza del bias', 'Quanto è solido il bias di un asset oggi, da 5 a 95%. Sale quando la struttura dei prezzi, il movimento del giorno e le notizie vanno nello stesso verso e con forza; scende quando si contraddicono o mancano dati. È contesto sull’umore della giornata, non un segnale di ingresso.', 'mercati'],
     [0, 'Bullish / Bearish', 'Tendenza al rialzo / al ribasso del prezzo.', null],
     [0, 'Bene rifugio', 'Asset che si cercano nei momenti di paura: dollaro, oro, franco svizzero, titoli di Stato.', null],
     // ---- Fed e tassi
@@ -8830,6 +8898,7 @@ const varKind = p => (ACC_VARS.test(p) || TXT_VARS.test(p)) ? 'text' : 'bg';
     [/^cpi$/, D => ik(D, 'cpi') + rel(D, 'us_cpi_yoy')], [/^pce$/, D => ik(D, 'pce') + rel(D, 'us_pce_yoy')], [/^ppi$/, D => rel(D, 'us_ppi_yoy')],
     [/^nfp/, D => ik(D, 'nfp') + rel(D, 'us_nfp')], [/^sussidi/, D => ik(D, 'claims')], [/^pil$/, D => ik(D, 'gdp')], [/^pmi/, D => rel(D, 'us_ism_mfg') + rel(D, 'us_ism_svc')],
     [/^regola di sahm/, D => { const s = D.sahm; return s && s.value != null ? row('Indicatore di Sahm (' + esc(s.month || '') + ')', nf(s.value) + ' pt', 'soglia ' + nf(s.threshold) + ' · disoccupazione ' + nf(s.unrate, 1) + '%', '') : ''; }],
+    [/^confidenza del bias/, () => ['sp500', 'nasdaq', 'gold', 'eurusd'].map(k => { try{ const a = typeof cycRowData === 'function' ? cycRowData(k) : null, b = a && typeof cycBias === 'function' ? cycBias(a) : null; return b ? row(esc(a.name), ({ up: 'Rialzista', down: 'Ribassista', flat: 'Neutrale' })[b.bias], 'confidenza ' + b.conf + '% · ' + b.lvl, '') : ''; }catch(e){ return ''; } }).join('')],
     [/^risk-on/, D => D.bias && D.bias.label ? row('Bias di oggi', esc(D.bias.label), D.bias.score != null ? esc(D.bias.score) + '/100' : '', '') : ''], [/^bias$/, D => D.bias && D.bias.label ? row('Bias di oggi', esc(D.bias.label), D.bias.score != null ? esc(D.bias.score) + '/100' : '', '') : ''],
     [/^cot$|^non-commercial$|^net /, D => cotLive(D, 'non')], [/^commercial$/, D => cotLive(D, 'comm')], [/^percentile$|^posizione affollata/, D => cotLive(D, 'non', true)],
     [/^dato ad alto impatto|^attese|^sorpresa/, D => prossimoAlto(D)],
@@ -9082,6 +9151,12 @@ const varKind = p => (ACC_VARS.test(p) || TXT_VARS.test(p)) ? 'text' : 'bg';
       h += sec('Fase del ciclo', '<div class="pc-ph"><b>' + esc(a.phaseLabel) + '</b>' + (a.bias ? '<span>tendenza ' + ({ up: 'rialzista', down: 'ribassista', mixed: 'mista' }[a.bias] || esc(a.bias)) + '</span>' : '') + (a.bull != null ? '<span class="up">' + a.bull + '▲ conferme</span><span class="dn">' + a.bear + '▼ conferme</span>' : '') + '</div>'
         + '<div class="pc-zone" role="img" aria-label="Posizione sul ciclo"><i style="left:' + Math.max(2, Math.min(98, a.p)) + '%"></i></div><div class="pc-zl"><span>Accumulazione</span><span>Rialzo</span><span>Distribuzione</span><span>Ribasso</span></div>');
     }
+    // bias di oggi e confidenza: lo stesso calcolo della colonna «Bias oggi» del monitor (cycBias, nella pagina Mercati)
+    try{
+      const b = typeof cycBias === 'function' && typeof cycRowData === 'function' ? cycBias(cycRowData(k)) : null;
+      if(b){ const lab = { up: ['▲', 'Rialzista'], down: ['▼', 'Ribassista'], flat: ['●', 'Neutrale'] }[b.bias];
+        h += sec('Bias di oggi e confidenza', '<div class="pc-ph"><b>' + lab[0] + ' ' + lab[1] + '</b><span>confidenza ' + b.conf + '% · ' + esc(b.lvl) + '</span></div><ul class="pc-fac">' + b.f.map(x => '<li><s class="v' + (x.s > 0.1 ? 'p' : x.s < -0.1 ? 'n' : '0') + '"></s><div><b>' + esc(x.n) + '</b><span>' + esc(x.v) + '</span><small>peso ' + x.pw + '% nel bias</small></div></li>').join('') + '</ul><small class="pc-fonte">Struttura dei prezzi, movimento di oggi e driver delle notizie: contesto, non un consiglio.</small>'); }
+    }catch(e){ /* senza bias la sezione non compare */ }
     if(a.factors && a.factors.length) h += sec('Le cinque conferme sui prezzi', '<ul class="pc-fac">' + a.factors.map(f => '<li><s class="v' + (f.v > 0 ? 'p' : f.v < 0 ? 'n' : '0') + '"></s><div><b>' + esc(f.label) + '</b><span>' + esc(f.value) + '</span><small>' + esc(f.rule) + '</small></div></li>').join('') + '</ul>');
     const L = a.levels || {};
     const num = [];
