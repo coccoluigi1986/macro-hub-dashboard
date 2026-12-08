@@ -87,6 +87,19 @@ async function handleEvent(event) {
       return { statusCode: err.message === 'simbolo non valido' ? 400 : 502, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=30' }, body: JSON.stringify({ error: err.message }) };
     }
   }
+  // ?view=volumes → pagina «Volumi»: volumi dei future (dove si scambia di più, profilo dei prezzi, pressione stimata di acquisto/vendita), lib/volumes.js
+  // ?view=options&symbol=SPY|QQQ|IWM → opzioni: put e call scambiate per strike (chi si protegge, chi aggredisce)
+  // ?view=yieldcurve → curva dei rendimenti dei Treasury USA (dati ufficiali del Tesoro) con spread, inversioni, inflazione attesa e spiegazioni, lib/yieldcurve.js
+  // ?view=volchart&symbol=ES&tf=M5|M15|M30|H1|H4|D1 → il grafico del profilo dei volumi con candele di durata diversa (un solo strumento per volta, caricato quando si cambia intervallo)
+  if (params.view === 'volumes' || params.view === 'options' || params.view === 'yieldcurve' || params.view === 'volchart') {
+    try {
+      const data = params.view === 'volumes' ? await require('../lib/volumes').getVolumes() : params.view === 'options' ? await require('../lib/volumes').getOptions(params.symbol) : params.view === 'volchart' ? await require('../lib/volumes').getVolChart(String(params.symbol || ''), String(params.tf || '')) : await require('../lib/yieldcurve').getYieldCurve();
+      const ttl = params.view === 'yieldcurve' ? 1800 : 120;
+      return { statusCode: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': data.errori && data.errori.length ? 'public, max-age=30' : cc(ttl, ttl * 4) }, body: JSON.stringify(data) };
+    } catch (err) {
+      return { statusCode: err.message === 'simbolo non valido' || err.message === 'intervallo non valido' ? 400 : 502, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=30' }, body: JSON.stringify({ error: err.message }) };
+    }
+  }
   if (params.view === 'volatility') {
     try {
       const vol = await getVolatility();
