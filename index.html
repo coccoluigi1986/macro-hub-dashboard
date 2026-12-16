@@ -5358,7 +5358,7 @@ function regimeCard(H, fomc){
   const dShort = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('it-IT', {day:'numeric', month:'short', timeZone:'UTC'}).replace('.', '');
   const rng = (a, b) => hNf(a) + '–' + hNf(b) + '%';
   const hawk = (H.hawk || []).slice(0, 4), dove = (H.dove || []).slice(0, 4);
-  let left = '<p class="h-note">' + (HUB.fwFail ? 'Probabilità non disponibili in questo momento (future Fed Funds non raggiungibili).' : 'Probabilità in caricamento…') + '</p>', quick = '';
+  let left = '<p class="h-note">' + (HUB.fwFail ? 'Probabilità non disponibili in questo momento.' : 'Probabilità in caricamento…') + '</p>', quick = '';
   const m = FW && FW[0];
   if(m){
     const hhmm = fomc ? new Date(fomc.utc).toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit', timeZone:'Europe/Rome'}) : '';
