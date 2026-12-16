@@ -15,6 +15,7 @@ const { cc, ccRelease } = require('../lib/cache-control');
 const { fetchCalendarEvents, isFomcDecision } = require('../lib/calendar');
 const { fetchMacroCards, fetchMacroHistory } = require('../lib/macro-cards');
 const { releaseAwareTtl } = require('../lib/release-watch');
+const { upcomingOfficial } = require('../lib/fomc-dates');
 
 async function handleEvent(event) {
   try {
@@ -46,10 +47,19 @@ async function handleEvent(event) {
       const next = events.filter(isFomcDecision).filter(e => new Date(e.date).getTime() > now - 3 * 3600e3);
       const seen = new Set(), meetings = [];
       for (const e of next) { const d = e.date.slice(0, 10); if (!seen.has(d)) { seen.add(d); meetings.push({ date: e.date, title: e.title, forecast: e.forecast, previous: e.previous, actual: e.actual, unit: e.unit }); } }
+      // Il calendario live a volte non ha ancora le riunioni future (16 dic 2026: nessuna, e il "Prossimo FOMC" restava un trattino). Le date ufficiali della Fed (lib/fomc-dates.js,
+      // con l'orario del comunicato: 14:00 di New York) completano l'elenco, ma solo per le riunioni che il calendario live non ha: se ce n'è una entro 3 giorni vale quella live.
+      const live = meetings.map((m) => new Date(m.date).getTime());
+      let daFed = 0;
+      for (const o of upcomingOfficial(now)) {
+        if (live.some((t) => Math.abs(t - o.at.getTime()) < 3 * 86400e3)) continue;
+        meetings.push({ date: o.at.toISOString(), title: 'Interest Rate (calendario ufficiale Fed)', forecast: null, previous: null, actual: null, unit: null }); daFed++;
+      }
+      meetings.sort((a, b) => new Date(a.date) - new Date(b.date));
       return {
         statusCode: 200,
         headers: { 'Content-Type': 'application/json', 'Cache-Control': ccRelease(await releaseAwareTtl(1800, 300), 1800, 900) },
-        body: JSON.stringify({ generatedAt: new Date().toISOString(), source: 'TradingView Economic Calendar', meetings: meetings.slice(0, 4) }),
+        body: JSON.stringify({ generatedAt: new Date().toISOString(), source: daFed ? 'TradingView Economic Calendar + calendario ufficiale Fed' : 'TradingView Economic Calendar', meetings: meetings.slice(0, 4) }),
       };
     }
 
