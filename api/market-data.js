@@ -88,7 +88,7 @@ async function handleEvent(event) {
     }
   }
   // ?view=volumes → pagina «Volumi»: volumi dei future (dove si scambia di più, profilo dei prezzi, pressione stimata di acquisto/vendita), lib/volumes.js
-  // ?view=options&symbol=SPY|QQQ|IWM → opzioni: put e call scambiate per strike (chi si protegge, chi aggredisce)
+  // ?view=options&symbol=SPY|QQQ|IWM|GLD → opzioni: put e call scambiate per strike (chi si protegge, chi aggredisce)
   // ?view=yieldcurve → curva dei rendimenti dei Treasury USA (dati ufficiali del Tesoro) con spread, inversioni, inflazione attesa e spiegazioni, lib/yieldcurve.js
   // ?view=volchart&symbol=ES&tf=M5|M15|M30|H1|H4|D1 → il grafico del profilo dei volumi con candele di durata diversa (un solo strumento per volta, caricato quando si cambia intervallo)
   if (params.view === 'volumes' || params.view === 'options' || params.view === 'yieldcurve' || params.view === 'volchart') {
