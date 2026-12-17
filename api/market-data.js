@@ -62,8 +62,20 @@ async function handleEvent(event) {
   if (params.view === 'cycle') {
     try {
       const data = await getCycle();
-      // 10 minuti (barre giornaliere, ma l'ultima è quella di oggi e cambia col prezzo); se qualche asset non ha risposto solo 1 minuto, così il prossimo giro lo recupera
-      return { statusCode: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': data.errors.length ? 'public, max-age=60' : cc(600, 1200) }, body: JSON.stringify(data) };
+      // 3 minuti: le cinque conferme usano candele a 15 minuti, che cambiano a ogni candela chiusa (le barre giornaliere cambiano solo una volta al giorno); se qualche asset non ha risposto (conferme giornaliere di riserva) solo 1 minuto, così il prossimo giro lo recupera
+      return { statusCode: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': data.errors.length ? 'public, max-age=60' : cc(180, 300) }, body: JSON.stringify(data) };
+    } catch (err) {
+      return { statusCode: 502, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=30' }, body: JSON.stringify({ error: err.message }) };
+    }
+  }
+  // ?view=zones&tf=m5|m15|h1 → zone di offerta e di domanda INTRADAY (candele reali a 5 minuti, 15 minuti o 1 ora di Yahoo Finance, lib/zone-intra.js)
+  if (params.view === 'zones') {
+    try {
+      const tf = String(params.tf || 'm15');
+      if (!['m5', 'm15', 'h1'].includes(tf)) return { statusCode: 400, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ error: 'tf non valido (m5, m15, h1)' }) };
+      const data = await require('../lib/zone-intra').getZoneIntra(tf);
+      // 2 minuti: le zone brevi si aggiornano di continuo; se qualche asset non ha risposto solo 30 secondi, così il prossimo giro lo recupera
+      return { statusCode: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': data.errors.length ? 'public, max-age=30' : cc(120, 240) }, body: JSON.stringify(data) };
     } catch (err) {
       return { statusCode: 502, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=30' }, body: JSON.stringify({ error: err.message }) };
     }
