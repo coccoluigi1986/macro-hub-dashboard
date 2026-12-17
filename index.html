@@ -3968,13 +3968,25 @@ function cycDetail(a){
     + `<div>${flags ? `<h6>Segnali di attenzione</h6><ul class="cyc-fl">${flags}</ul>` : ''}${kp}${why}</div></div>`;
 }
 // ---------- BIAS DI OGGI E CONFIDENZA (per asset) ----------
-// Verso più probabile della GIORNATA (rialzista, neutrale, ribassista) e quanto è solido. Si combinano tre fatti reali già nella pagina:
-//  1) le CONFERME a 15 minuti: cinque letture dell'asset stesso su candele reali (apertura di oggi, prezzo medio di oggi, medie a 15 minuti, ultime 2 ore, rispetto a ieri; peso 40%);
-//  2) il MOVIMENTO DI OGGI rispetto a quello tipico dell'asset: variazione ÷ movimento giornaliero normale, ricavato dalla volatilità annua (peso 35%);
-//  3) i DRIVER del giorno dalle notizie: i fattori favorevoli meno i contrari dell'analisi AI «cosa lo muove» (peso 25%; solo per gli asset che li hanno).
-// Se un fattore manca i pesi si ridistribuiscono sugli altri e la confidenza scende. Confidenza = quanti fattori ci sono (30%) + quanto concordano (35%) + quanto è forte il segnale (35%).
+// Verso più probabile della GIORNATA (rialzista, neutrale, ribassista) e quanto è solido. Si combinano quattro fatti reali già nella pagina:
+//  1) le CONFERME a 15 minuti: cinque letture dell'asset stesso su candele reali (apertura di oggi, prezzo medio di oggi, medie a 15 minuti, ultime 2 ore, rispetto a ieri; peso 25%);
+//  2) il MOVIMENTO DI OGGI rispetto a quello tipico dell'asset: variazione ÷ movimento giornaliero normale, ricavato dalla volatilità annua (peso 20%);
+//  3) i DRIVER del giorno dalle notizie: i fattori favorevoli meno i contrari dell'analisi AI «cosa lo muove» (peso 25%; solo per gli asset che li hanno);
+//  4) lo STANCE dell'analisi AI per quell'asset: è lo stesso dato della card «Stance per asset» (direzione e convinzione, da /api/bias-daily; peso 30%; solo per gli asset che la card copre).
+// Se un fattore manca i pesi si ridistribuiscono sugli altri e la confidenza scende. Confidenza = (quanti fattori ci sono 25% + quanto concordano 35% + quanto è forte il segnale 40%) × 0,9, mai oltre 85%: è un'indicazione, non una certezza.
 // È contesto sull'umore della giornata, non un consiglio: non usa il posizionamento COT (che ha già i suoi indicatori) e non cambia la fase del ciclo.
-const CYC_BC_W = {str:40, day:35, drv:25};
+const CYC_BC_W = {str:25, day:20, drv:25, ai:30};
+// quali asset del Monitor hanno uno stance nella card «Stance per asset» (stesse etichette di UNI_STANCE; l'analisi AI parla di «Indici» in generale e di «Oil»)
+const CYC_AI_RE = {gold:/^(gold|oro)$/i, silver:/^(silver|argento)$/i, dxy:/^(dxy|dollar index|dollaro)$/i, eurusd:/^eur\/?usd$/i, gbpusd:/^gbp\/?usd$/i,
+  wti:/^(oil|wti|petrolio)$/i, brent:/^(oil|wti|petrolio)$/i, sp500:/^(indici|indices|indexes|index|equity|azionario)$/i, nasdaq:/^(indici|indices|indexes|index|equity|azionario)$/i,
+  dow:/^(indici|indices|indexes|index|equity|azionario)$/i, russell:/^(indici|indices|indexes|index|equity|azionario)$/i};
+function cycAiStance(key){
+  const re = CYC_AI_RE[key], L = (typeof HUB !== 'undefined' && HUB.bias && Array.isArray(HUB.bias.assets)) ? HUB.bias.assets : null;
+  if(!re || !L) return null;
+  const a = L.find(x => x && re.test(String(x.asset || '').trim())); if(!a) return null;
+  const dc = assetDirClass(a.direction), prob = Math.max(0, Math.min(100, Number(a.probability) || 0));
+  return {dir:dc === 'bull' ? 1 : dc === 'bear' ? -1 : 0, prob};
+}
 const CYC_BB = {up:['Rialzista', '▲'], down:['Ribassista', '▼'], flat:['Neutrale', '●']};
 const cycClamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function cycBias(a){
@@ -3989,13 +4001,16 @@ function cycBias(a){
     const fav = bars.filter(b => sgn(b) > 0).length, con = bars.filter(b => sgn(b) < 0).length, mix = bars.length - fav - con;
     f.push({k:'drv', n:'Driver del giorno (notizie, AI)', w:CYC_BC_W.drv, s:cycClamp(bars.reduce((s, b) => s + b.pct * sgn(b), 0) / tot, -1, 1), v:`${fav} favorevoli · ${con} contrari${mix ? ' · ' + mix + ' misti' : ''}`, vs:`${fav} fav. · ${con} contr.`});
   }
+  const ai = cycAiStance(a.key);
+  if(ai){ const lab = ai.dir > 0 ? 'Rialzista' : ai.dir < 0 ? 'Ribassista' : 'Neutrale'; f.push({k:'ai', n:'Stance dell\u2019analisi AI', w:CYC_BC_W.ai, s:cycClamp(ai.dir * (ai.prob - 50) / 40, -1, 1), v:`${lab} ${ai.prob}% (card «Stance per asset»)`, vs:`${lab} ${ai.prob}%`}); }
+  const poss = 3 + (CYC_AI_RE[a.key] ? 1 : 0);
   const W = f.reduce((s, x) => s + x.w, 0), comp = f.reduce((s, x) => s + x.s * x.w, 0) / W;
   const bias = comp >= 0.2 ? 'up' : comp <= -0.2 ? 'down' : 'flat';
   const sc = f.map(x => x.s), spread = Math.max(...sc) - Math.min(...sc);
-  const avail = f.length / 3, agree = f.length > 1 ? 1 - spread / 2 : 0.5, strength = Math.min(1, Math.abs(comp) / 0.6);
-  const conf = cycClamp(Math.round(100 * (0.30 * avail + 0.35 * agree + 0.35 * strength)), 5, 95);
+  const avail = f.length / poss, agree = f.length > 1 ? 1 - spread / 2 : 0.5, strength = Math.min(1, Math.abs(comp) / 0.8);
+  const conf = cycClamp(Math.round(100 * 0.9 * (0.25 * avail + 0.35 * agree + 0.40 * strength)), 5, 85);
   f.forEach(x => { x.pw = Math.round(x.w / W * 100); });
-  return {f, comp, bias, conf, lvl: conf >= 65 ? 'alta' : conf >= 40 ? 'media' : 'bassa', mancano: ['str', 'day', 'drv'].filter(k => !f.some(x => x.k === k))};
+  return {f, comp, bias, conf, lvl: conf >= 65 ? 'alta' : conf >= 40 ? 'media' : 'bassa', tot:poss, conflitto:!!(ai && ((ai.dir > 0 && bias === 'down') || (ai.dir < 0 && bias === 'up'))), mancano: ['str', 'day', 'drv'].concat(CYC_AI_RE[a.key] ? ['ai'] : []).filter(k => !f.some(x => x.k === k))};
 }
 // riga di un asset (ciclo + prezzo live) per chi la chiede da fuori (Glossario e ricerca)
 function cycRowData(key){
@@ -4009,12 +4024,12 @@ function cycBcCell(b){
 }
 function cycBcDetail(b){
   if(!b) return '';
-  const [lab] = CYC_BB[b.bias], NOMI = {str:'le conferme a 15 minuti', day:'il movimento di oggi', drv:'i driver delle notizie'};
+  const [lab] = CYC_BB[b.bias], NOMI = {str:'le conferme a 15 minuti', day:'il movimento di oggi', drv:'i driver delle notizie', ai:'lo stance dell\u2019analisi AI'};
   const rows = b.f.map(x => `<div class="cyc-f" title="Peso di questo fattore nel bias: ${x.pw}%"><span class="ln">${escHtml(x.n)}<em>${escHtml(x.v)} · peso ${x.pw}%</em></span><span class="cyc-bv ${x.s >= 0 ? 'p' : 'n'}"><i style="width:${Math.round(Math.abs(x.s) * 50)}%"></i></span><b class="tx v${x.s > 0.1 ? '1' : x.s < -0.1 ? '-1' : '0'}">${x.s > 0.1 ? 'Rialzista' : x.s < -0.1 ? 'Ribassista' : 'Neutro'}</b></div>`).join('');
   const manca = b.mancano.length ? ` Qui ${b.mancano.length > 1 ? 'mancano' : 'manca'}: ${b.mancano.map(k => NOMI[k]).join(' e ')} (i pesi si ridistribuiscono e la confidenza è più bassa).` : '';
-  return `<div class="cyc-bcd"><div><h6>Bias di oggi e confidenza <small>tre fattori reali</small></h6>${rows}</div>`
+  return `<div class="cyc-bcd"><div><h6>Bias di oggi e confidenza <small>${b.f.length} fattori reali</small></h6>${rows}</div>`
     + `<div><div class="cyc-bcm ${b.bias}"><b>${CYC_BB[b.bias][1]} ${lab}</b><span>confidenza ${b.conf}% · ${b.lvl}</span></div>`
-    + `<p class="cyc-sc">Il bias combina le cinque conferme a 15 minuti (40%), il movimento di oggi rispetto al normale (35%) e i driver delle notizie (25%). La confidenza sale quando i fattori ci sono tutti, concordano e il segnale è forte; scende se si contraddicono.${manca} È contesto sull'umore della giornata, non un consiglio.</p></div></div>`;
+    + `<p class="cyc-sc">Il bias combina le cinque conferme a 15 minuti (25%), il movimento di oggi rispetto al normale (20%), i driver delle notizie (25%) e lo stance dell\u2019analisi AI (30%, lo stesso della card «Stance per asset»; chi non ce l\u2019ha usa gli altri). La confidenza sale quando i fattori ci sono tutti, concordano e il segnale è forte; scende se si contraddicono e non supera mai l\u201985%.${manca} ${b.conflitto ? ' <b>Attenzione:</b> lo stance dell\u2019analisi AI va in senso opposto a prezzi e conferme: per questo la confidenza è bassa e conviene aspettare che tornino d\u2019accordo.' : ''} È contesto sull'umore della giornata, non un consiglio.</p></div></div>`;
 }
 function cycRow(a, idx){
   const c = a.c, m = a.m, k = a.key, open = CYC_OPEN.has(k);
@@ -4052,7 +4067,7 @@ function renderMarketMonitor(){
     + strip
     + `<div class="cyc-zt"><span></span><span></span><span></span><span class="z"><span>Accumulazione</span><span>Rialzo</span><span>Distribuzione</span><span>Ribasso</span></span><span class="h">Fase</span><span class="h">Conferme</span><span class="h">Bias oggi</span></div>`
     + body
-    + `<p class="cyc-ft">La fase del ciclo si calcola dai prezzi giornalieri reali (Yahoo Finance) con la media a 200 e a 50 giorni. Le cinque conferme sono cinque letture dell'asset stesso su candele reali a 15 minuti (apertura di oggi, prezzo medio di oggi, medie a 15 minuti, ultime 2 ore, rispetto a ieri), con soglie scritte che si adattano alla grandezza media delle candele di ogni asset; tocca una conferma per leggerne la regola. Più sono concordi, più il segnale è confermato, ma sono letture dello stesso prezzo, non prove indipendenti. Il bias di oggi combina le conferme a 15 minuti, il movimento del giorno rispetto al normale e i driver delle notizie (analisi AI); la confidenza dice quanto questi fattori concordano e quanto il segnale è forte. Le zone di offerta e di domanda sono i prezzi dove il prezzo ha già reagito, a 5 minuti, 15 minuti, 1 ora (intraday e scalping) o sul giorno: più prove nello stesso punto = più pallini. Lettura oggettiva dei prezzi, non un consiglio d'investimento.${CYC ? ' Ultimo dato: ' + escHtml(CYC.assets[0] ? CYC.assets[0].asof : '') + '.' : ''}</p></div></div>`;
+    + `<p class="cyc-ft">La fase del ciclo si calcola dai prezzi giornalieri reali (Yahoo Finance) con la media a 200 e a 50 giorni. Le cinque conferme sono cinque letture dell'asset stesso su candele reali a 15 minuti (apertura di oggi, prezzo medio di oggi, medie a 15 minuti, ultime 2 ore, rispetto a ieri), con soglie scritte che si adattano alla grandezza media delle candele di ogni asset; tocca una conferma per leggerne la regola. Più sono concordi, più il segnale è confermato, ma sono letture dello stesso prezzo, non prove indipendenti. Il bias di oggi combina le conferme a 15 minuti, il movimento del giorno rispetto al normale, i driver delle notizie e lo stance dell\u2019analisi AI (lo stesso della card «Stance per asset»); la confidenza dice quanto questi fattori concordano e quanto il segnale è forte. Le zone di offerta e di domanda sono i prezzi dove il prezzo ha già reagito, a 5 minuti, 15 minuti, 1 ora (intraday e scalping) o sul giorno: più prove nello stesso punto = più pallini. Lettura oggettiva dei prezzi, non un consiglio d'investimento.${CYC ? ' Ultimo dato: ' + escHtml(CYC.assets[0] ? CYC.assets[0].asof : '') + '.' : ''}</p></div></div>`;
   if(have.length) CYC_DRAWN = true;
 }
 let CYC_TRY = 0;
@@ -4069,9 +4084,13 @@ async function cycLoad(){
     if(!CYC && CYC_TRY < 3) setTimeout(cycLoad, [20000, 60000, 150000][CYC_TRY]);
     CYC_TRY++;
   }
-  if(typeof liveKeepOpen === 'function') liveKeepOpen(renderMarketMonitor); else renderMarketMonitor();
+  cycBiasRefresh();
+}
+// ridisegna tutto ciò che mostra il bias di oggi: Monitor, schede della Panoramica e Quadro decisionale (stesso calcolo). Si chiama quando arriva il ciclo e quando arriva lo stance dell'analisi AI.
+function cycBiasRefresh(){
+  try{ if(typeof CYC !== 'undefined' && CYC){ if(typeof liveKeepOpen === 'function') liveKeepOpen(renderMarketMonitor); else renderMarketMonitor(); } }catch(e){}
   try{ if(window.__nlTileBias) window.__nlTileBias(); }catch(e){}   // bias di oggi nelle schede «Mercati da seguire» della Panoramica
-  try{ const s = document.getElementById('dpAssetSelect'); if(s && s.value && typeof renderDecisionPanel === 'function') renderDecisionPanel(s.value); }catch(e){}   // il Quadro decisionale usa lo stesso bias del Monitor: si aggiorna quando arriva il ciclo
+  try{ const s = document.getElementById('dpAssetSelect'); if(s && s.value && typeof renderDecisionPanel === 'function') renderDecisionPanel(s.value); }catch(e){}   // il Quadro decisionale usa lo stesso bias del Monitor
 }
 renderMarketMonitor();
 setTimeout(cycLoad, 2500);                                          // dopo il primo disegno: non rallenta l'apertura
@@ -4740,7 +4759,7 @@ function setCotFilter(c, el){
 // ---------- QUADRO DECISIONALE PER ASSET (rifatto l'8 dic 2026: bias di oggi + avviso COT, solo dati reali) ----------
 // Prima univa COT (55%), momentum (25%) e macro/DXY (20%). Il COT veniva letto male (zero per quasi tutti gli asset) e, anche letto bene, la formula (segno della posizione netta ×
 // distanza del percentile da 50) mescolava due cose diverse; la confidenza saliva anche quando tutto era vicino a zero. Ora il BIAS è lo stesso della colonna «Bias oggi» del Monitor degli asset
-// (cycBias: struttura dei prezzi 40% + movimento di oggi 35% + driver delle notizie 25%) e il COT resta FUORI dal calcolo: è un AVVISO DI AFFOLLAMENTO (percentile a 52 settimane sopra l'85° o
+// (cycBias: conferme a 15 minuti 25% + movimento di oggi 20% + driver delle notizie 25% + stance AI 30%) e il COT resta FUORI dal calcolo: è un AVVISO DI AFFOLLAMENTO (percentile a 52 settimane sopra l'85° o
 // sotto il 15°). Non è direzionale: non cambia il bias, invita alla prudenza.
 // Mappa asset COT -> asset del Monitor (ciclo di mercato). VIX ed Ether non hanno il ciclo: per loro il bias non è disponibile e resta l'avviso COT.
 const DP_COT_TO_CYC = {
@@ -4804,7 +4823,7 @@ function renderDecisionPanel(assetName){
   const nextEv = (typeof currentKeyEvent !== 'undefined' && currentKeyEvent) ? currentKeyEvent : null;
   const evWarn = nextEv && nextEv.stars >= 2 ? `<div class="dp-warn">⚠ Evento in calendario: <b>${nextEv.title}</b> — considera size ridotta o resta fuori attorno alla release.</div>` : '';
   const av = dpCotAvviso(dp.cot, b);
-  const foot = `Bias di oggi: lo stesso calcolo della colonna «Bias oggi» del Monitor degli asset (conferme a 15 minuti 40%, movimento di oggi rispetto al normale 35%, driver delle notizie 25%; se un fattore manca i pesi si ridistribuiscono). Il COT (CFTC${dp.cot.asOf ? ', ' + escHtml(dp.cot.asOf) : ''}) non entra nel bias: è un avviso di affollamento. Solo dati reali (Yahoo Finance, CFTC, analisi AI delle notizie): contesto, non un consiglio di investimento.`;
+  const foot = `Bias di oggi: lo stesso calcolo della colonna «Bias oggi» del Monitor degli asset (conferme a 15 minuti 25%, movimento di oggi rispetto al normale 20%, driver delle notizie 25%, stance dell\u2019analisi AI 30%; se un fattore manca i pesi si ridistribuiscono; confidenza mai oltre 85%). Il COT (CFTC${dp.cot.asOf ? ', ' + escHtml(dp.cot.asOf) : ''}) non entra nel bias: è un avviso di affollamento. Solo dati reali (Yahoo Finance, CFTC, analisi AI delle notizie): contesto, non un consiglio di investimento.`;
   const sub = 'Bias di oggi (prezzi, movimento, notizie) e avviso di affollamento COT';
   if(!b){
     const perche = dp.row ? 'Sto calcolando il ciclo di mercato di questo asset: riprova tra un attimo.' : 'Per questo contratto il ciclo di mercato non è calcolato: il bias di oggi non è disponibile.';
@@ -4818,6 +4837,7 @@ function renderDecisionPanel(assetName){
     str:'Le cinque conferme a 15 minuti dell\'asset (apertura di oggi, prezzo medio di oggi, medie, ultime 2 ore, rispetto a ieri): più concordano, più il punteggio è alto',
     day:'Variazione di oggi divisa per il movimento giornaliero tipico dell\'asset (dalla volatilità annua): due volte il normale vale il massimo',
     drv:'Fattori favorevoli meno contrari dell\'analisi AI «cosa lo muove», pesati per la loro intensità',
+    ai:'Direzione e convinzione dell\'analisi AI per questo asset (la card «Stance per asset» di Il quadro di oggi): 50% di convinzione = neutro, 90% = massimo',
   };
   const comp = b.comp * 100;
   const rows = b.f.map(f => {
@@ -4831,11 +4851,11 @@ function renderDecisionPanel(assetName){
   const master = `<div class="sx-dpm ${TONE[b.bias]}"><div><span class="l">Segnale master · ${today}</span><b class="sig">${LAB[b.bias]}</b></div>`
     + `<div><span class="l">Concordanza dei fattori<em>${sg(comp)}</em><small> sul 100% del peso</small></span>${dvBar(comp)}</div>`
     + `<div><span class="l">Confidenza<em>${b.conf}%</em></span><span class="sx-tk conf" style="--p:${b.conf}"><i class="sx-bar"></i></span></div></div>`;
-  const manca = b.mancano.length ? ` Qui ${b.mancano.length > 1 ? 'mancano' : 'manca'} ${b.mancano.map(k => ({str:'le conferme a 15 minuti', day:'il movimento di oggi', drv:'i driver delle notizie'}[k])).join(' e ')}: i pesi si ridistribuiscono e la confidenza è più bassa.` : '';
+  const manca = b.mancano.length ? ` Qui ${b.mancano.length > 1 ? 'mancano' : 'manca'} ${b.mancano.map(k => ({str:'le conferme a 15 minuti', day:'il movimento di oggi', drv:'i driver delle notizie', ai:'lo stance dell\u2019analisi AI'}[k])).join(' e ')}: i pesi si ridistribuiscono e la confidenza è più bassa.` : '';
   const yen = dp.key === 'usdjpy' ? ' Per lo yen il calcolo è fatto su USD/JPY e invertito (yen forte = USD/JPY che scende).' : '';
   const price = dp.row && dp.row.m ? `${escHtml(dp.row.m.val)}${typeof dp.row.m.chg === 'number' ? ` <span style="color:${dp.row.m.chg >= 0 ? 'var(--green)' : 'var(--red)'};">${dp.row.m.chg >= 0 ? '▲' : '▼'} ${dp.row.m.chg}%</span>` : ''}` : '';
   const body = master
-    + `<p class="sx-dpn">${b.bias === 'flat' ? 'I fattori non danno una direzione chiara' : `I fattori spingono al ${b.bias === 'up' ? 'rialzo' : 'ribasso'}`}${b.f.length > 1 ? ', con pesi diversi' : ''}. Lettura costruita sul 100% del peso disponibile (${b.f.length} fattori su 3 con dato reale).${manca}${yen}</p>`
+    + `<p class="sx-dpn">${b.bias === 'flat' ? 'I fattori non danno una direzione chiara' : `I fattori spingono al ${b.bias === 'up' ? 'rialzo' : 'ribasso'}`}${b.f.length > 1 ? ', con pesi diversi' : ''}. Lettura costruita sul 100% del peso disponibile (${b.f.length} fattori su ${b.tot || 3} con dato reale).${manca}${yen}</p>`
     + strip + head + rows + av.html + evWarn
     + `<p class="sx-dpn"><b>Operativamente:</b> ${b.conf < 40 ? 'convinzione bassa — solo setup molto selettivi o resta fuori.' : b.conf < 65 ? 'convinzione moderata — size prudente, solo setup allineati al segnale.' : 'convinzione più solida — ma verifica sempre il contesto prima di operare.'}</p>`;
   container.innerHTML = `<div class="ikx sx">${sxPanel({icon:'scale', title:'Quadro decisionale', sub, bd:['off', 'live'], body, foot: foot + (price ? ' Prezzo live: ' + price + '.' : '')})}</div>`;
@@ -5459,7 +5479,7 @@ function renderOggiAssets(){
   const extra = list.filter(a => !used.has(a)).map(a => uniStance({name:String(a.asset || ''), px:[]}, a));
   const head = '<div class="sx-h sx-st"><span>Asset</span><span>Prezzo</span><span class="c">Ribasso ← → Rialzo</span><span>Direzione</span><span>Conv.</span></div>';
   hCell('hOggiAssets', sxWrap(sxPanel({icon:'target', title, sub:'Direzione indicata dall\'analisi per gli asset più osservati', bd:['ai', 'live'], body:head + rows.join('') + extra.join(''),
-    foot:'La barra indica la convinzione dell\'analisi, non una probabilità statistica · prezzi live da Yahoo Finance'})));
+    foot:'La barra indica la convinzione dell\'analisi AI sulle notizie, non una probabilità statistica · prezzi live da Yahoo Finance · il bias del Monitor degli asset usa questo stance come uno dei suoi quattro fattori, insieme ai prezzi: per questo i due numeri possono differire'})));
 }
 function renderOggiRisks(){
   const S = HUB.sent;
@@ -5946,6 +5966,7 @@ function applyBiasDaily(data){
   const btMacro = document.getElementById('btMacro'); if(btMacro) btMacro.textContent = `MACRO ${data.macro?.bias || '—'}`;
 
   renderOggiBias(); renderOggiDrivers(); renderOggiAssets();
+  try{ cycBiasRefresh(); }catch(e){}   // il bias del Monitor usa lo stesso stance: si aggiorna insieme
   return true;
 }
 
@@ -7480,7 +7501,7 @@ if('serviceWorker' in navigator){ window.addEventListener('load', ()=>{ navigato
       `La scala va da paura estrema (sinistra) ad avidità estrema (destra); il punto indica il valore di oggi. AAII dice quanti investitori sono rialzisti, neutrali o ribassisti.`,
       `Gli estremi spesso precedono un'inversione: troppa avidità = rischio di calo, troppa paura = possibile rimbalzo.`],
     'Quadro decisionale': [
-      `Il bias di oggi dell'asset: conferme a 15 minuti (peso 40%), movimento di oggi rispetto al normale (35%) e driver delle notizie (25%). È lo stesso calcolo della colonna «Bias oggi» del Monitor degli asset.`,
+      `Il bias di oggi dell'asset: conferme a 15 minuti (peso 25%), movimento di oggi rispetto al normale (20%), driver delle notizie (25%) e stance dell'analisi AI (30%). È lo stesso calcolo della colonna «Bias oggi» del Monitor degli asset.`,
       `Ogni fattore ha un punteggio da −100 a +100 e un peso; il segnale finale dice se il quadro è rialzista, ribassista o neutro, e la confidenza quanto i fattori concordano e quanto il segnale è forte. Scegli l'asset dal menu.`,
       `Il COT non entra nel calcolo: compare come avviso quando la posizione dei grandi operatori è estrema (sopra l'85° o sotto il 15° percentile), perché resta poca benzina e il prezzo può girare. Se i fattori concordano il segnale è più solido, se divergono meglio aspettare.`],
     'COT Report — tutti i contratti': [
