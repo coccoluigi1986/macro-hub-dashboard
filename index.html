@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="it" data-font="4">
-<head><script>try{if(localStorage.getItem("mhub_tema")==="chiaro"){var l=document.createElement("link");l.id="pu-tema-css";l.rel="stylesheet";l.href="/tema-chiaro.css?v=453f605d";l.setAttribute("blocking","render");document.head.appendChild(l);document.documentElement.setAttribute("data-theme","light")}}catch(e){}</script><script id="nl-fetch">
+<head><script>try{if(localStorage.getItem("mhub_tema")==="chiaro"){var l=document.createElement("link");l.id="pu-tema-css";l.rel="stylesheet";l.href="/tema-chiaro.css?v=1e47c3bc";l.setAttribute("blocking","render");document.head.appendChild(l);document.documentElement.setAttribute("data-theme","light")}}catch(e){}</script><script id="nl-fetch">
 /* cache dei formattatori Intl. Number.prototype.toLocaleString e Date.prototype.toLocale{,Date,Time}String creano un nuovo Intl.*Format a ogni chiamata
    (40-50 us per un numero, 100-160 us per una data con fuso orario); con un formattatore per (lingua, opzioni) si scende a 1-9 us. Il risultato e' IDENTICO (stessa specifica: toLocaleString
    = new Intl.NumberFormat(l, o).format(x); per le date si replicano i valori predefiniti di ToDateTimeOptions). Se qualcosa non e' previsto (dateStyle, timeStyle, argomenti strani)
@@ -1528,6 +1528,21 @@ section#hub-ind{--sec:#A3E635;}
 .cyc-zx p{margin-bottom:7px; font-size:12px; line-height:1.5; color:var(--text2);} .cyc-zx p b.s{color:#F0685E;} .cyc-zx p b.d{color:#34D399;} .cyc-zx p b{font-weight:600;}
 .cyc-zl .cyc-sc{margin:6px 0 0;}
 body.mode-expert .cyc-zx{display:none;} body.mode-expert .cyc-zn{grid-template-columns:minmax(0,680px);}   /* «Come leggerle» solo per i Principianti */
+/* ===== ESPERTO COMPATTO (18 dic 2026): niente didascalie, i dati hanno tutto lo spazio. Le note importanti (fonti, metodo, avvertenze, legende) restano in una tendina chiusa («ⓘ … ▾»: un tocco la apre).
+   In Principiante non cambia nulla: ogni regola sta sotto body.mode-expert. ===== */
+body.mode-expert :is(.sx-t > div > p, .cyc-t p, .pm-t p, .page-subtitle, .nl-disc, .vl-how, .vo-tfn, .vo-hero p, .vo-ch > div > p, .vo-h3 small, .nl-cron-h > span, .h-card.h-c5 > p.h-note, .sx-b > p.why, .source-tag){display:none!important;}
+body.mode-expert :is(.sx-ft, .h-ft:not(:has(a)), .cyc-ft, .pm-ft, .vo-foot, .hm-foot, .gl-foot, .section-note, body > footer, .ikx-lg):not(:empty):not(details *){--cap-l:"Fonte e metodo"; display:block!important; position:relative; max-height:18px; overflow:hidden; padding-block:0!important; margin-top:3px; cursor:pointer; text-align:left; border:0!important; background:none!important;}
+body.mode-expert :is(.sx-ft, .h-ft:not(:has(a)), .cyc-ft, .pm-ft, .vo-foot, .hm-foot, .gl-foot, .section-note, body > footer, .ikx-lg):not(:empty):not(details *)::before{content:"ⓘ  " var(--cap-l) "  ▾"; display:block; height:18px; line-height:18px; font:600 10px/18px var(--fm,monospace); letter-spacing:.03em; text-transform:none; color:var(--dim,#8b9bb4); white-space:nowrap;}
+body.mode-expert :is(.sx-ft, .h-ft:not(:has(a)), .cyc-ft, .pm-ft, .vo-foot, .hm-foot, .gl-foot, .section-note, body > footer, .ikx-lg):not(:empty):not(details *):hover::before{color:var(--text2,#c8d3e6);}
+body.mode-expert :is(.sx-ft, .h-ft:not(:has(a)), .cyc-ft, .pm-ft, .vo-foot, .hm-foot, .gl-foot, .section-note, body > footer, .ikx-lg):not(:empty):not(details *).cap-open{max-height:none; overflow:visible; padding-bottom:4px!important;}
+body.mode-expert :is(.sx-ft, .h-ft:not(:has(a)), .cyc-ft, .pm-ft, .vo-foot, .hm-foot, .gl-foot, .section-note, body > footer, .ikx-lg):not(:empty):not(details *).cap-open::before{content:"ⓘ  " var(--cap-l) "  ▴"; margin-bottom:3px;}
+body.mode-expert .ikx-lg:not(:empty):not(details *){flex-wrap:wrap; align-items:flex-start; gap:4px 8px;} body.mode-expert .ikx-lg:not(:empty):not(details *)::before{flex:0 0 100%;}
+body.mode-expert .section-note:not(:empty):not(details *){--cap-l:"Nota" !important;}
+body.mode-expert .hm-foot:not(:empty):not(details *){--cap-l:"Nota" !important;}
+body.mode-expert .gl-foot:not(:empty):not(details *){--cap-l:"Avvertenza" !important;}
+body.mode-expert body > footer:not(:empty):not(details *){--cap-l:"Fonti e avvertenze" !important;}
+body.mode-expert .ikx-lg:not(:empty):not(details *){--cap-l:"Legenda" !important;}
+
 .cyc-zh{display:flex; align-items:flex-start; justify-content:space-between; gap:6px 12px; flex-wrap:wrap; margin-bottom:2px;} .cyc-zh h6{margin-bottom:0 !important; padding-top:5px;}
 .cyc-ztf{display:inline-flex; gap:4px; flex-wrap:wrap;} .cyc-ztf button{font:600 10px/1 var(--fm); letter-spacing:.04em; padding:6px 11px; border-radius:999px; border:1px solid rgba(190,205,235,.24); background:rgba(255,255,255,.03); color:var(--text2); cursor:pointer; transition:background .15s,color .15s,border-color .15s;}
 .cyc-ztf button:hover{border-color:rgba(190,205,235,.55); color:var(--text);} .cyc-ztf button.on{background:#DFE4EC; border-color:#DFE4EC; color:#0B1018;}
@@ -6666,6 +6681,7 @@ if('serviceWorker' in navigator){ window.addEventListener('load', ()=>{ navigato
   function setMode(m){
     document.body.classList.toggle('mode-beginner', m === 'beginner');
     document.body.classList.toggle('mode-expert', m === 'expert');
+    { const hh = document.getElementById('nl-home'); if(hh) hh.classList.toggle('esp', m === 'expert'); }   // anche la Panoramica (shadow DOM)
     $$('.hd-mode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
     try{ localStorage.setItem('mhub_mode', m); }catch(e){}
     requestAnimationFrame(packAll);
@@ -6680,6 +6696,22 @@ if('serviceWorker' in navigator){ window.addEventListener('load', ()=>{ navigato
     let m = 'beginner'; try{ if(localStorage.getItem('mhub_mode') === 'expert') m = 'expert'; }catch(e){}
     setMode(m);
   })();
+    // ESPERTO COMPATTO: le note in tendina («ⓘ … ▾») si aprono e chiudono con un tocco (quando la nota è aperta, basta toccare la riga col titolo). Un clic su un link dentro la nota non la chiude.
+    (function(){
+      const CAP = ".sx-ft, .h-ft:not(:has(a)), .cyc-ft, .pm-ft, .vo-foot, .hm-foot, .gl-foot, .section-note, body > footer, .ikx-lg";
+      document.addEventListener('click', e => {
+        if(!document.body.classList.contains('mode-expert')) return;
+        const path = e.composedPath ? e.composedPath() : []; let t = null;
+        for(const n of path){
+          if(!n || !n.matches) continue;
+          if(n.matches('a, button, input, select, summary')) return;
+          if(n.matches(CAP) && !n.closest('details') && n.textContent.trim()){ t = n; break; }
+        }
+        if(!t) return;
+        if(t.classList.contains('cap-open') && e.clientY - t.getBoundingClientRect().top > 24) return;
+        t.classList.toggle('cap-open');
+      });
+    })();
 
   // ---- sezioni: titolo + spiegazione sotto, gruppi, spiegazione "in parole semplici" ----
   const HELP = {
@@ -8841,6 +8873,8 @@ function panoramica() {
 .pu-i svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
 .pu-i:hover,.pu-i.on{color:#F2F7FB;border-color:rgba(214,223,236,.5);background:rgba(214,223,236,.08)}
 .acc .bd .pu-i{margin-top:2px}
+/* Esperto: niente didascalie (la spiegazione di ogni sessione nelle notizie) */
+:host(.esp) .news .sess p, :host(.esp) .acc .hd small{display:none}
 `;
   let shObs = null;
   /* gli stili della Panoramica vanno nello shadow DOM SUBITO (all'avvio di questo script), non dopo un ritardo: la Panoramica compare appena arrivano i dati e,
@@ -8851,6 +8885,7 @@ function panoramica() {
     /* tema chiaro della Panoramica: le sue regole stanno dentro lo shadow DOM (generate da genera-tema.js); la classe "tl" sul contenitore le attiva */
     if(window.__puTemaSh && !$('#pu-tl', r)){ const t = document.createElement('style'); t.id = 'pu-tl'; t.textContent = window.__puTemaSh; r.appendChild(t); }
     h.classList.toggle('tl', document.documentElement.getAttribute('data-theme') === 'light');
+    h.classList.toggle('esp', document.body.classList.contains('mode-expert'));
     return r;
   }
   shadowStyles();
@@ -9076,7 +9111,7 @@ const varKind = p => (ACC_VARS.test(p) || TXT_VARS.test(p)) ? 'text' : 'bg';
   let temaCss = null;
   function loadTemaCss(){
     const ex = document.getElementById('pu-tema-css'); if(ex) return temaCss || Promise.resolve();
-    return temaCss = new Promise((ok, ko) => { const l = document.createElement('link'); l.id = 'pu-tema-css'; l.rel = 'stylesheet'; l.href = '/tema-chiaro.css?v=453f605d'; l.onload = () => ok(); l.onerror = () => { l.remove(); temaCss = null; ko(new Error('tema non caricato')); }; document.head.appendChild(l); });
+    return temaCss = new Promise((ok, ko) => { const l = document.createElement('link'); l.id = 'pu-tema-css'; l.rel = 'stylesheet'; l.href = '/tema-chiaro.css?v=1e47c3bc'; l.onload = () => ok(); l.onerror = () => { l.remove(); temaCss = null; ko(new Error('tema non caricato')); }; document.head.appendChild(l); });
   }
   function applyTema(t){
     document.documentElement.setAttribute('data-theme', t === 'chiaro' ? 'light' : 'dark');
